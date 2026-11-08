@@ -1,6 +1,5 @@
 import { Alert, Button, Empty, Select, Spin } from 'antd'
-import type { JSX, ReactNode } from 'react'
-import { useHref, useLinkClickHandler } from 'react-router'
+import type { JSX } from 'react'
 
 import { useMetricsSummary, type MetricsSummary } from '../../entities/metrics'
 import { useRepositories } from '../../entities/repository'
@@ -11,6 +10,7 @@ import {
   DataTable,
   ErrorBoundary,
   helpTargetClass,
+  LinkButton,
   MetricTooltip,
   PageHeader,
   Segmented,
@@ -35,16 +35,6 @@ function Tile(props: { label: string; value: string; tooltip: string }): JSX.Ele
       </MetricTooltip>
       <dd>{props.value}</dd>
     </div>
-  )
-}
-
-function LinkButton(props: { to: string; children: ReactNode }): JSX.Element {
-  const href = useHref(props.to)
-  const handleClick = useLinkClickHandler<HTMLAnchorElement | HTMLButtonElement>(props.to)
-  return (
-    <Button href={href} onClick={handleClick}>
-      {props.children}
-    </Button>
   )
 }
 
