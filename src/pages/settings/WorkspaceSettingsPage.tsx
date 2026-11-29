@@ -74,6 +74,65 @@ const PERMISSION_SECTIONS: readonly PermissionSectionConfig[] = [
   },
 ]
 
+type WorkspaceItem = NonNullable<ReturnType<typeof useCurrentWorkspace>['current']>
+
+function WorkspaceGeneralCard({ current }: { current: WorkspaceItem }): JSX.Element {
+  const { t } = useTranslation()
+  const role = current.role ?? null
+  const roleMeta = role ? ROLE_META[role] : READ_ONLY_ROLE_META
+
+  return (
+    <Card title={t('settings.workspace.general.title')}>
+      <div className={styles.generalGrid}>
+        <Field label={t('settings.workspace.general.name')}>
+          <Text strong>{current.name}</Text>
+        </Field>
+        <Field label={t('settings.workspace.general.id')}>
+          <Text code copyable className={styles.codeValue}>
+            {current.id}
+          </Text>
+        </Field>
+        <Field label={t('settings.workspace.general.installationId')}>
+          <Text code>{String(current.installationId)}</Text>
+        </Field>
+        <Field align="start" label={t('settings.workspace.general.role')}>
+          <Tag tone={roleMeta.tone} variant={role ? 'dot' : 'outline'}>
+            {t(roleMeta.labelKey)}
+          </Tag>
+        </Field>
+      </div>
+    </Card>
+  )
+}
+
+function WorkspacePermissionCards({
+  effectiveRole,
+}: {
+  effectiveRole: WorkspaceRole
+}): JSX.Element {
+  const { t } = useTranslation()
+
+  return (
+    <>
+      {PERMISSION_SECTIONS.map((section) => {
+        const hasAccess = section.allowedRoles.includes(effectiveRole)
+        return (
+          <Card key={section.key} title={t(section.titleKey)}>
+            <Paragraph type="secondary">{t(section.descriptionKey)}</Paragraph>
+            {hasAccess ? (
+              <Alert type="info" title={t(section.placeholderKey)} />
+            ) : (
+              section.noAccessKey && (
+                <Alert type="warning" showIcon title={t(section.noAccessKey)} />
+              )
+            )}
+          </Card>
+        )
+      })}
+    </>
+  )
+}
+
 export const WorkspaceSettingsPage: FC = () => {
   const { t } = useTranslation()
   const { current } = useCurrentWorkspace()
@@ -103,48 +162,12 @@ export const WorkspaceSettingsPage: FC = () => {
     const role = current.role ?? null
     // ADR 0002 §11.2 п. 3
     const effectiveRole: WorkspaceRole = role ?? 'member'
-    const roleMeta = role ? ROLE_META[role] : READ_ONLY_ROLE_META
 
     content = (
       <>
         {!role && <Alert type="warning" showIcon title={t('settings.workspace.readOnlyNotice')} />}
-
-        <Card title={t('settings.workspace.general.title')}>
-          <div className={styles.generalGrid}>
-            <Field label={t('settings.workspace.general.name')}>
-              <Text strong>{current.name}</Text>
-            </Field>
-            <Field label={t('settings.workspace.general.id')}>
-              <Text code copyable className={styles.codeValue}>
-                {current.id}
-              </Text>
-            </Field>
-            <Field label={t('settings.workspace.general.installationId')}>
-              <Text code>{String(current.installationId)}</Text>
-            </Field>
-            <Field align="start" label={t('settings.workspace.general.role')}>
-              <Tag tone={roleMeta.tone} variant={role ? 'dot' : 'outline'}>
-                {t(roleMeta.labelKey)}
-              </Tag>
-            </Field>
-          </div>
-        </Card>
-
-        {PERMISSION_SECTIONS.map((section) => {
-          const hasAccess = section.allowedRoles.includes(effectiveRole)
-          return (
-            <Card key={section.key} title={t(section.titleKey)}>
-              <Paragraph type="secondary">{t(section.descriptionKey)}</Paragraph>
-              {hasAccess ? (
-                <Alert type="info" title={t(section.placeholderKey)} />
-              ) : (
-                section.noAccessKey && (
-                  <Alert type="warning" showIcon title={t(section.noAccessKey)} />
-                )
-              )}
-            </Card>
-          )
-        })}
+        <WorkspaceGeneralCard current={current} />
+        <WorkspacePermissionCards effectiveRole={effectiveRole} />
       </>
     )
   }
