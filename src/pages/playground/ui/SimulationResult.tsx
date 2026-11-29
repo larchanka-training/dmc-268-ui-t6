@@ -80,52 +80,47 @@ function FindingItem({ finding }: { finding: SimulationFinding }): JSX.Element {
   )
 }
 
-/** The right column of the playground: the progress, the cost and the findings of a simulation. */
-export function SimulationResult(props: SimulationResultProps): JSX.Element {
-  const { starting, startError, launch, simulation, readError } = props
+function StartError({ error }: { error: Error }): JSX.Element {
+  const diagnostics = rejectedRulesDiagnostics(error)
+  return (
+    <Alert
+      description={
+        diagnostics === null ? undefined : <RulesDiagnosticList diagnostics={diagnostics} />
+      }
+      showIcon
+      title={simulationStartErrorMessage(error)}
+      type="error"
+    />
+  )
+}
+
+function PendingSimulation(props: {
+  simulation: RulesSimulation | undefined
+  readError: Error | null
+}): JSX.Element {
+  const { simulation, readError } = props
   const { t } = useTranslation()
+  // The POST answered `queued`: so it is until a GET says otherwise.
+  return (
+    <>
+      {readError === null ? null : (
+        <Alert showIcon title={simulationReadErrorMessage(readError)} type="error" />
+      )}
+      {readError !== null && isFinalSimulationError(readError) ? null : (
+        <Progress
+          text={simulation?.status === 'running' ? t('playground.running') : t('playground.queued')}
+        />
+      )}
+    </>
+  )
+}
 
-  if (starting) {
-    return <Progress text={t('playground.starting')} />
-  }
-  if (startError !== null) {
-    const diagnostics = rejectedRulesDiagnostics(startError)
-    return (
-      <Alert
-        description={
-          diagnostics === null ? undefined : <RulesDiagnosticList diagnostics={diagnostics} />
-        }
-        showIcon
-        title={simulationStartErrorMessage(startError)}
-        type="error"
-      />
-    )
-  }
-  if (launch === null) {
-    return <Empty description={t('playground.resultEmpty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
-  }
-  if (
-    simulation === undefined ||
-    simulation.status === 'queued' ||
-    simulation.status === 'running'
-  ) {
-    // The POST answered `queued`: so it is until a GET says otherwise.
-    return (
-      <>
-        {readError === null ? null : (
-          <Alert showIcon title={simulationReadErrorMessage(readError)} type="error" />
-        )}
-        {readError !== null && isFinalSimulationError(readError) ? null : (
-          <Progress
-            text={
-              simulation?.status === 'running' ? t('playground.running') : t('playground.queued')
-            }
-          />
-        )}
-      </>
-    )
-  }
-
+function FinishedSimulation(props: {
+  launch: SimulationLaunch
+  simulation: Exclude<RulesSimulation, { status: 'queued' | 'running' }>
+}): JSX.Element {
+  const { launch, simulation } = props
+  const { t } = useTranslation()
   const cost = simulationCost(simulation.costUsd)
   return (
     <>
@@ -152,4 +147,28 @@ export function SimulationResult(props: SimulationResultProps): JSX.Element {
       )}
     </>
   )
+}
+
+/** The right column of the playground: the progress, the cost and the findings of a simulation. */
+export function SimulationResult(props: SimulationResultProps): JSX.Element {
+  const { starting, startError, launch, simulation, readError } = props
+  const { t } = useTranslation()
+
+  if (starting) {
+    return <Progress text={t('playground.starting')} />
+  }
+  if (startError !== null) {
+    return <StartError error={startError} />
+  }
+  if (launch === null) {
+    return <Empty description={t('playground.resultEmpty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+  }
+  if (
+    simulation === undefined ||
+    simulation.status === 'queued' ||
+    simulation.status === 'running'
+  ) {
+    return <PendingSimulation readError={readError} simulation={simulation} />
+  }
+  return <FinishedSimulation launch={launch} simulation={simulation} />
 }
