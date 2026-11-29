@@ -14,6 +14,7 @@ import { useThemeStore, type ThemePreference } from '../../../features/theme'
 import { WorkspaceSwitcher } from '../../../features/workspace'
 import { mocksEnabledAtRuntime } from '../../../shared/config/buildFlags'
 import { DOCS_URL, isMockMode } from '../../../shared/config/env'
+import { LEGAL_PAGE_PATHS, legalPageHref, legalPageLabel } from '../../../shared/config/legalLinks'
 import { LANGUAGE_NAMES, LANGUAGES, useTranslation } from '../../../shared/i18n'
 import {
   IconAnalytics,
@@ -164,6 +165,19 @@ export const AppSidebar: FC<AppSidebarProps> = ({ currentPath = HOME_PATH, onNav
           {t('layout.docs')}
         </a>
       ),
+    },
+    {
+      type: 'group',
+      key: 'legal',
+      label: t('layout.legal.label'),
+      children: LEGAL_PAGE_PATHS.map((page) => ({
+        key: `legal-${page.id}`,
+        label: (
+          <a href={legalPageHref(DOCS_URL, page.path)} rel="noopener noreferrer" target="_blank">
+            {legalPageLabel(t, page.id)}
+          </a>
+        ),
+      })),
     },
   ]
 

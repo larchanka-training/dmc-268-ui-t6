@@ -73,3 +73,21 @@
     animation: none;
   }
 }
+
+.legal {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+}
+
+.legal a {
+  color: var(--rv-text);
+  font-size: var(--rv-fs-xs);
+  line-height: 16px;
+}

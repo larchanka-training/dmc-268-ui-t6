@@ -3,6 +3,8 @@ import type { FC } from 'react'
 
 import { useMe } from '../../entities/user'
 import { LoginButton, useAuthStore } from '../../features/auth'
+import { DOCS_URL } from '../../shared/config/env'
+import { LEGAL_PAGE_PATHS, legalPageHref, legalPageLabel } from '../../shared/config/legalLinks'
 import { useTranslation } from '../../shared/i18n'
 import { buildTheme, Logo } from '../../shared/ui'
 import { HeroGlass } from './HeroGlass'
@@ -72,6 +74,18 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
             </div>
           )}
         </div>
+        <nav aria-label={t('layout.legal.label')} className={styles.legal}>
+          {LEGAL_PAGE_PATHS.map((page) => (
+            <a
+              key={page.id}
+              href={legalPageHref(DOCS_URL, page.path)}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {legalPageLabel(t, page.id)}
+            </a>
+          ))}
+        </nav>
       </main>
     </ConfigProvider>
   )
