@@ -6,7 +6,7 @@ import { useMetricsSummary, type MetricsSummary } from '../../entities/metrics'
 import { useRepositories } from '../../entities/repository'
 import { useAnalyticsFilterParams } from '../../features/analytics-filter'
 import { formatDuration, formatNumber, formatUsd, useTranslation } from '../../shared/i18n'
-import { DataTable, ErrorBoundary, PageHeader, Segmented } from '../../shared/ui'
+import { BlockHeading, DataTable, ErrorBoundary, PageHeader, Segmented } from '../../shared/ui'
 import styles from './AnalyticsPage.module.css'
 import { DurationByDay } from './ui/DurationByDay'
 import { FindingsByDay } from './ui/FindingsByDay'
@@ -190,7 +190,9 @@ export function AnalyticsPage(): JSX.Element {
               <DurationByDay label={t('analytics.durationByDay')} series={summary.series} />
             </ErrorBoundary>
           </div>
-          <h2 id="analytics-daily-numbers">{t('analytics.dailyNumbers')}</h2>
+          <BlockHeading id="analytics-daily-numbers" level={2}>
+            {t('analytics.dailyNumbers')}
+          </BlockHeading>
           <DataTable
             aria-labelledby="analytics-daily-numbers"
             columns={[

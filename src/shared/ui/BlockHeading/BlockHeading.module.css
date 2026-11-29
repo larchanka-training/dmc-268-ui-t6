@@ -1,0 +1,17 @@
+.heading {
+  margin: 0;
+  color: var(--rv-text);
+  font-family: var(--rv-font-sans);
+  font-size: var(--rv-fs-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* A screen moves focus here from code (`ref` + `tabIndex`). The reset of Ant Design takes the
+   outline off `[tabindex='-1']:focus`; the attribute makes this rule the more specific one, so
+   the ring shows whichever stylesheet comes last. An outline takes no room: the heading does
+   not move. */
+.heading[tabindex]:focus-visible {
+  outline: 2px solid var(--rv-link);
+  outline-offset: 2px;
+}

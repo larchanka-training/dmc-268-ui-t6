@@ -3,6 +3,7 @@ import type { JSX } from 'react'
 
 import type { MetricsSummary } from '../../../entities/metrics'
 import { formatUsd, useTranslation } from '../../../shared/i18n'
+import { BlockHeading } from '../../../shared/ui'
 
 /** Today's workspace budgets. `paused` is the flag from the API, not a comparison of the amounts. */
 export function TodayBudget(props: { workspaces: MetricsSummary['workspaces'] }): JSX.Element {
@@ -10,7 +11,7 @@ export function TodayBudget(props: { workspaces: MetricsSummary['workspaces'] })
   const { t } = useTranslation()
   return (
     <section aria-label={t('analytics.budgetTitle')}>
-      <h2>{t('analytics.budgetTitle')}</h2>
+      <BlockHeading level={2}>{t('analytics.budgetTitle')}</BlockHeading>
       {workspaces.map((workspace) => (
         <div key={workspace.name}>
           <p>{workspace.name}</p>
