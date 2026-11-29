@@ -20,19 +20,27 @@ export const settings = {
   saved: 'Repository settings saved',
   saveFailed: 'Could not save the settings',
   autoReview: {
-    title: 'Automatic review',
-    shortHint: 'Reviews start for new pull requests.',
-    infoLabel: 'More about automatic review',
-    hint: 'When on, reviews run automatically for pull requests in this repository.',
-    on: 'Automatic review is on',
-    off: 'Automatic review is off',
+    titleGithub: 'Auto-review all pull requests',
+    titleOther: 'Automatic review',
+    hintGithub:
+      'On: the bot reviews every open pull request by itself, with no label, and that spends the model budget. Off: it reviews only pull requests with the ai-review label.',
+    hintOther:
+      'On: the bot reviews every open pull request by itself, and that spends the model budget. Off: automatic reviews do not start.',
+    onGithub: 'Auto-review of every pull request is on',
+    offGithub: 'Only pull requests with the ai-review label are reviewed',
+    onOther: 'Automatic review is on',
+    offOther: 'Automatic review is off',
     unavailableTitle: 'Automatic review is unavailable',
     unavailableText:
       '{{accessName}} has no access to this repository, so automatic review will not run. Choose what to do once {{accessName}} access is back: the saved choice is not shown here while there is no access.',
-    enable: 'Turn on auto-review',
-    keepOff: 'Keep it off',
+    enableGithub: 'Turn on auto-review of every pull request',
+    enableOther: 'Turn on auto-review',
+    keepOffGithub: 'Only the ai-review label',
+    keepOffOther: 'Keep it off',
     savedOn: 'Choice saved. Auto-review turns on once {{accessName}} access is back.',
-    savedOff: 'Choice saved. Auto-review stays off once {{accessName}} access is back.',
+    savedOffGithub:
+      'Choice saved. Once {{accessName}} access is back, only pull requests with the ai-review label are reviewed.',
+    savedOffOther: 'Choice saved. Auto-review stays off once {{accessName}} access is back.',
     changeFailed: 'Could not change automatic review',
   },
   rag: {

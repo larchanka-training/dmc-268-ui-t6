@@ -3,23 +3,46 @@ import { VCS_ACCESS_NAME, type VcsProvider } from '../../../shared/model/provide
 // The choice of auto-review while the provider cannot reach the repository (ui#93, D9). The api
 // then serves `enabled: false` whatever was stored (api PR #156, SD §6.9), so the UI never shows
 // the stored preference; it offers the two values to write and tells which one was saved.
+// GitHub off means the `ai-review` label (ui#183). GitLab and Bitbucket do not use that label.
 
 import { i18n } from '../../../shared/i18n'
 
-/** Writes `enabled: true`: auto-review starts once GitHub App access is back. */
-export function enableAutoReviewLabel(): string {
-  return i18n.t('settings.autoReview.enable')
+function github(provider: VcsProvider): boolean {
+  return provider === 'github'
 }
 
-/** Writes `enabled: false`: auto-review stays off once GitHub App access is back. */
-export function keepAutoReviewOffLabel(): string {
-  return i18n.t('settings.autoReview.keepOff')
+/** Writes `enabled: true`. On GitHub that is auto-review of every pull request. */
+export function enableAutoReviewLabel(provider: VcsProvider): string {
+  return github(provider)
+    ? i18n.t('settings.autoReview.enableGithub')
+    : i18n.t('settings.autoReview.enableOther')
+}
+
+/** Writes `enabled: false`. On GitHub that keeps the `ai-review` label as the trigger. */
+export function keepAutoReviewOffLabel(provider: VcsProvider): string {
+  return github(provider)
+    ? i18n.t('settings.autoReview.keepOffGithub')
+    : i18n.t('settings.autoReview.keepOffOther')
 }
 
 /** The message for a choice the server saved while the provider cannot reach the repository. */
 export function autoReviewChoiceSaved(enabled: boolean, provider: VcsProvider): string {
   const accessName = VCS_ACCESS_NAME[provider]
-  return enabled
-    ? i18n.t('settings.autoReview.savedOn', { accessName })
-    : i18n.t('settings.autoReview.savedOff', { accessName })
+  if (!enabled && github(provider)) {
+    return i18n.t('settings.autoReview.savedOffGithub', { accessName })
+  }
+  if (!enabled) {
+    return i18n.t('settings.autoReview.savedOffOther', { accessName })
+  }
+  return i18n.t('settings.autoReview.savedOn', { accessName })
+}
+
+/** The toast after a toggle the server applied, when the provider can reach the repository. */
+export function autoReviewToggledMessage(enabled: boolean, provider: VcsProvider): string {
+  if (github(provider)) {
+    return enabled
+      ? i18n.t('settings.autoReview.onGithub')
+      : i18n.t('settings.autoReview.offGithub')
+  }
+  return enabled ? i18n.t('settings.autoReview.onOther') : i18n.t('settings.autoReview.offOther')
 }

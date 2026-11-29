@@ -57,6 +57,7 @@ export const RepositorySchema = z.object({
   fullName: z.string().min(1),
   url: z.url(),
   defaultBranch: z.string().min(1),
+  // The stored preference. ui#183 changes the switch copy only; the wire field stays this boolean.
   enabled: z.boolean(),
   defaultEngine: RepositoryEngineSchema,
   waitForCi: WaitForCiSchema,

@@ -23,6 +23,7 @@ import { runListHref } from '../../features/run-list-filter'
 import {
   AutoReviewSwitch,
   autoReviewChoiceSaved,
+  autoReviewToggledMessage,
   ragErrorTitle,
   RagSection,
   RepositorySettingsForm,
@@ -238,7 +239,7 @@ const RepositorySettingsContent: FC<{ repoId: string }> = ({ repoId }) => {
         void message.info(autoReviewChoiceSaved(enabled, repository.provider))
         return
       }
-      void message.success(enabled ? t('settings.autoReview.on') : t('settings.autoReview.off'))
+      void message.success(autoReviewToggledMessage(enabled, repository.provider))
     }
 
     // Saved at once, apart from the form, like auto-review. Without GitHub App access the switch is
