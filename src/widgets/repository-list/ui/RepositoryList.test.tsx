@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { disabledRagIndex, type Repository } from '../../../entities/repository'
 import { useAuthStore } from '../../../features/auth'
+import { i18n } from '../../../shared/i18n'
+import { boundLabelText } from '../../../test/boundLabel'
 import { stubViewport } from '../../../test/viewport'
 import { RepositoryList } from './RepositoryList'
 import styles from './RepositoryList.module.css'
@@ -301,6 +303,33 @@ describe('RepositoryList', () => {
 
     expect(screen.getByText('larchanka-training/dmc-268-ui-t6')).toBeDefined()
     expect(screen.queryByText('larchanka-training/dmc-268-api-t6')).toBeNull()
+  })
+
+  it('shows a visible search label bound to the field', async () => {
+    render(
+      <RepositoryList
+        settingsHref={settingsHref}
+        onSyncAccess={vi.fn()}
+        repositories={mockRepos}
+      />,
+    )
+
+    const searchInput = screen.getByPlaceholderText('Поиск по названию...')
+    expect(screen.getByRole('textbox', { name: (name) => name === 'Поиск' })).toBe(searchInput)
+    expect(boundLabelText(searchInput)).toBe('Поиск')
+
+    try {
+      await act(async () => {
+        await i18n.changeLanguage('en')
+      })
+      const english = screen.getByPlaceholderText('Search by name...')
+      expect(screen.getByRole('textbox', { name: (name) => name === 'Search' })).toBe(english)
+      expect(boundLabelText(english)).toBe('Search')
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('ru')
+      })
+    }
   })
 
   it('links the repository name to its http(s) url', () => {

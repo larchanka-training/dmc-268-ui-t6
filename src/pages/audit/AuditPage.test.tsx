@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { RunListPage, RunSession } from '../../entities/run'
+import { i18n } from '../../shared/i18n'
 import dataTableStyles from '../../shared/ui/DataTable/DataTable.module.css'
+import { boundLabelText } from '../../test/boundLabel'
 import { AuditPage } from './AuditPage'
 
 type Handler = (url: URL, call: number) => RunListPage | Response
@@ -99,6 +101,24 @@ afterEach(() => {
 })
 
 describe('AuditPage', () => {
+  it('binds a visible status label to the filter', async () => {
+    stubFetch(() => ({ items: [], nextCursor: null }))
+    renderPage()
+    const status = await screen.findByRole('combobox', { name: (name) => name === 'Статус' })
+    expect(boundLabelText(status)).toBe('Статус')
+    try {
+      await act(async () => {
+        await i18n.changeLanguage('en')
+      })
+      const english = screen.getByRole('combobox', { name: (name) => name === 'Status' })
+      expect(boundLabelText(english)).toBe('Status')
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('ru')
+      })
+    }
+  })
+
   it('shows the journal columns and opens the run from the row link', async () => {
     stubFetch(() => ({
       items: [

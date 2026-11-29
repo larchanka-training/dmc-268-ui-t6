@@ -18,6 +18,7 @@ export const repositories: Translation<typeof en> = {
   installUnavailable: 'Инсталляция недоступна: не задан VITE_GITHUB_APP_SLUG',
   empty:
     'Репозитории ещё не подключены. Для GitHub установите GitHub App или добавьте репозитории в существующую установку, затем нажмите «Обновить доступ». Для Bitbucket Cloud используйте блок «Bitbucket Cloud» ниже.',
+  searchLabel: 'Поиск',
   searchPlaceholder: 'Поиск по названию...',
   filter: {
     label: 'Фильтр репозиториев',
