@@ -10,7 +10,6 @@ import { CategorySchema, SeveritySchema } from './schemas'
 // schemas the api snapshots (`tests/generate_ui_zod_contracts.mjs`).
 
 export const SimulationModeSchema = z.enum(['code', 'diff'])
-export type SimulationMode = z.infer<typeof SimulationModeSchema>
 
 /** The body of the POST. An empty `rulesMd` means the service defaults only. */
 export const RulesSimulationInputSchema = z.object({
