@@ -17,16 +17,17 @@ vi.mock('../shared/config/env', () => ({
 import { AUTH_ME_QUERY_KEY, MeSchema } from '../entities/user'
 import { useAuthStore } from '../features/auth'
 import { useCurrentWorkspace } from '../features/workspace'
+import { RepositoriesPage } from '../pages/repositories/RepositoriesPage'
 import { WorkspaceSettingsPage } from '../pages/settings/WorkspaceSettingsPage'
 import { apiClient, ApiError, setAccessToken, setMockTransport } from '../shared/api/client'
 import { endpoints } from '../shared/api/endpoints'
 import { initMockTransport } from './mocks/mockTransport'
 
-function RepositoriesStub() {
+function RepositoriesWithProbe() {
   const { current, workspaces } = useCurrentWorkspace()
   return (
     <div>
-      <h1>Repositories</h1>
+      <RepositoriesPage />
       <div data-testid="ws-count">{workspaces.length}</div>
       <div data-testid="ws-current">{current?.name ?? 'none'}</div>
     </div>
@@ -41,11 +42,25 @@ function SettingsHarness() {
   return <WorkspaceSettingsPage />
 }
 
+function makeClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+}
+
+async function deleteViaUi(name: string) {
+  expect(await screen.findByText(name)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить этот воркспейс' }))
+  const input = await screen.findByPlaceholderText(name)
+  fireEvent.change(input, { target: { value: name } })
+  fireEvent.click(screen.getByRole('button', { name: 'Я понимаю последствия, удалить воркспейс' }))
+}
+
 function renderDeletionApp(client: QueryClient) {
   const router = createMemoryRouter(
     [
       { path: '/settings', element: <SettingsHarness /> },
-      { path: '/repositories', element: <RepositoriesStub /> },
+      { path: '/repositories', element: <RepositoriesWithProbe /> },
     ],
     { initialEntries: ['/settings'] },
   )
@@ -76,26 +91,17 @@ describe('Workspace deletion end-to-end with mockTransport', () => {
     setAccessToken('mock-token')
     useAuthStore.setState({ isAuthenticated: true, isLoading: false, isInitialized: true })
 
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    })
+    const client = makeClient()
     client.setQueryData(['repositories'], [{ id: 'stale' }])
 
     const router = renderDeletionApp(client)
-
-    expect(await screen.findByText('larchanka-training')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Удалить этот воркспейс' }))
-
-    const input = await screen.findByPlaceholderText('larchanka-training')
-    fireEvent.change(input, { target: { value: 'larchanka-training' } })
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Я понимаю последствия, удалить воркспейс' }),
-    )
+    await deleteViaUi('larchanka-training')
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/repositories')
       expect(screen.getByTestId('ws-current').textContent).toBe('dmc-team-admin')
       expect(client.getQueryData(['repositories'])).toBeUndefined()
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
     })
   })
 
@@ -117,6 +123,12 @@ describe('Workspace deletion end-to-end with mockTransport', () => {
           workspaces: deleted ? [] : [singleWorkspace],
         }
       }
+      if (endpoint.path === '/repos') {
+        return []
+      }
+      if (endpoint.path === '/runs' || endpoint.path.startsWith('/runs?')) {
+        return { items: [], nextCursor: null }
+      }
       if (endpoint.path === `/workspaces/${singleWorkspace.id}` && endpoint.method === 'DELETE') {
         deleted = true
         return null
@@ -126,23 +138,14 @@ describe('Workspace deletion end-to-end with mockTransport', () => {
     setAccessToken('mock-token')
     useAuthStore.setState({ isAuthenticated: true, isLoading: false, isInitialized: true })
 
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    })
-    const router = renderDeletionApp(client)
-
-    expect(await screen.findByText('solo-ws')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Удалить этот воркспейс' }))
-    const input = await screen.findByPlaceholderText('solo-ws')
-    fireEvent.change(input, { target: { value: 'solo-ws' } })
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Я понимаю последствия, удалить воркспейс' }),
-    )
+    const router = renderDeletionApp(makeClient())
+    await deleteViaUi('solo-ws')
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/repositories')
       expect(screen.getByTestId('ws-count').textContent).toBe('0')
       expect(screen.getByTestId('ws-current').textContent).toBe('none')
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
     })
   })
 
@@ -170,6 +173,12 @@ describe('Workspace deletion end-to-end with mockTransport', () => {
           workspaces: deleteAttempts > 0 ? [ws2] : [ws1, ws2],
         }
       }
+      if (endpoint.path === '/repos') {
+        return []
+      }
+      if (endpoint.path === '/runs' || endpoint.path.startsWith('/runs?')) {
+        return { items: [], nextCursor: null }
+      }
       if (endpoint.path === `/workspaces/${ws1.id}` && endpoint.method === 'DELETE') {
         deleteAttempts += 1
         throw new ApiError(404, 'Not Found', { detail: 'workspace not found' })
@@ -179,22 +188,13 @@ describe('Workspace deletion end-to-end with mockTransport', () => {
     setAccessToken('mock-token')
     useAuthStore.setState({ isAuthenticated: true, isLoading: false, isInitialized: true })
 
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    })
-    const router = renderDeletionApp(client)
-
-    expect(await screen.findByText('already-gone-ws')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Удалить этот воркспейс' }))
-    const input = await screen.findByPlaceholderText('already-gone-ws')
-    fireEvent.change(input, { target: { value: 'already-gone-ws' } })
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Я понимаю последствия, удалить воркспейс' }),
-    )
+    const router = renderDeletionApp(makeClient())
+    await deleteViaUi('already-gone-ws')
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/repositories')
       expect(screen.getByTestId('ws-current').textContent).toBe('remaining-ws')
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
     })
   })
 })

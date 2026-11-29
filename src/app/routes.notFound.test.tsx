@@ -8,6 +8,7 @@ import App from '../App'
 import { useAuthStore } from '../features/auth'
 import { useWorkspaceStore } from '../features/workspace'
 import { i18n } from '../shared/i18n'
+import { queryClient } from './providers/queryClient'
 import { createRoutes } from './routes'
 
 // The page the button leads to; only the address matters here.
@@ -40,6 +41,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  queryClient.clear()
   for (const router of routers.splice(0)) router.dispose()
   useAuthStore.setState(originalAuth, true)
   useWorkspaceStore.setState({ selectedId: null })
@@ -95,39 +97,23 @@ describe('an unknown address for a signed-in user', () => {
     await i18n.changeLanguage('ru')
     const alphaId = '11111111-1111-4111-8111-000000000001'
     const betaId = '11111111-1111-4111-8111-000000000002'
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((input: RequestInfo | URL) => {
-        const url =
-          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-        if (url.endsWith('/auth/me')) {
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({
-                id: 1,
-                login: 'alice',
-                name: 'Alice',
-                avatarUrl: null,
-                workspaces: [
-                  { id: alphaId, name: 'alpha-ws', installationId: 101, role: 'owner' },
-                  { id: betaId, name: 'beta-ws', installationId: 102, role: 'admin' },
-                ],
-              }),
-              { status: 200, headers: { 'content-type': 'application/json' } },
-            ),
-          )
-        }
-        return Promise.resolve(
-          new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }),
-        )
-      }),
-    )
+    stubFetchWith({
+      workspaces: [
+        { id: alphaId, name: 'alpha-ws', installationId: 101, role: 'owner' },
+        { id: betaId, name: 'beta-ws', installationId: 102, role: 'admin' },
+      ],
+    })
 
     const router = renderAt('/workspaces/deleted-id/settings')
 
     expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
     expect(await screen.findByText('Или перейдите к доступным воркспейсам:')).toBeTruthy()
     const betaLink = await screen.findByRole('link', { name: 'beta-ws' })
+
+    // Modifier-click stays in-tab cleanly without flipping the active workspace selection.
+    fireEvent.click(betaLink, { ctrlKey: true })
+    expect(useWorkspaceStore.getState().selectedId).toBeNull()
+
     fireEvent.click(betaLink)
 
     expect(await screen.findByRole('heading', { name: 'RepositoriesPage' })).toBeTruthy()
@@ -136,4 +122,78 @@ describe('an unknown address for a signed-in user', () => {
       expect(useWorkspaceStore.getState().selectedId).toBe(betaId)
     })
   })
+
+  it('omits the workspace switcher block on 404 when the user has no workspaces', async () => {
+    await i18n.changeLanguage('ru')
+    stubFetchWith({ workspaces: [] })
+
+    renderAt('/no-such-page')
+
+    expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'К репозиториям' })).toBeTruthy()
+    expect(screen.queryByText('Или перейдите к доступным воркспейсам:')).toBeNull()
+  })
+
+  it.each([
+    [
+      'deleted run direct link',
+      '/runs/11111111-1111-4111-8111-000000000101',
+      '/runs/11111111-1111-4111-8111-000000000101',
+    ],
+    [
+      'deleted repository settings direct link',
+      '/repositories/11111111-1111-4111-8111-000000000202/settings',
+      '/repos',
+    ],
+  ])(
+    'renders shared 404 recovery with available workspaces on %s 404 response',
+    async (_label, path, apiPath) => {
+      await i18n.changeLanguage('ru')
+      const alphaId = '11111111-1111-4111-8111-000000000001'
+      stubFetchWith({
+        workspaces: [{ id: alphaId, name: 'alpha-ws', installationId: 101, role: 'owner' }],
+        notFoundPaths: [apiPath],
+      })
+
+      renderAt(path)
+
+      expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'К репозиториям' })).toBeTruthy()
+      expect(await screen.findByRole('link', { name: 'alpha-ws' })).toBeTruthy()
+    },
+  )
 })
+
+function stubFetchWith({
+  workspaces,
+  notFoundPaths = [],
+}: {
+  workspaces: { id: string; name: string; installationId: number; role: string }[]
+  notFoundPaths?: string[]
+}) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ id: 1, login: 'alice', name: 'Alice', avatarUrl: null, workspaces }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+        )
+      }
+      if (notFoundPaths.some((p) => url.endsWith(p))) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ detail: 'Not found' }), {
+            status: 404,
+            headers: { 'content-type': 'application/json' },
+          }),
+        )
+      }
+      return Promise.resolve(
+        new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }),
+      )
+    }),
+  )
+}

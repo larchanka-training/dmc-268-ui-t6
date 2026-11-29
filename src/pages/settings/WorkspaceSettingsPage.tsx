@@ -1,6 +1,6 @@
 import { Alert, Button, Card, Flex, Skeleton, Typography } from 'antd'
 import type { ParseKeys } from 'i18next'
-import { type FC, type JSX, type ReactNode } from 'react'
+import type { FC, JSX, ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useMe, type WorkspaceRole } from '../../entities/user'
@@ -173,7 +173,7 @@ export const WorkspaceSettingsPage: FC = () => {
         <WorkspacePermissionCards effectiveRole={effectiveRole} />
         <WorkspaceDangerZone
           onDeleted={() => {
-            void navigate('/repositories', { replace: true })
+            void navigate('/repositories', { replace: true, state: { focusTitle: true } })
           }}
           workspace={current}
         />

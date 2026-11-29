@@ -189,7 +189,7 @@ describe('RunDetailPage initial page wait', () => {
   })
 
   it.each([
-    [404, 'Прогон не найден'],
+    [404, 'Страница не найдена'],
     [500, 'Не удалось загрузить прогон'],
   ])('releases the wait and keeps the existing %i error output', async (status, message) => {
     renderPage()

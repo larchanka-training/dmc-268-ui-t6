@@ -22,9 +22,11 @@ import {
   RepositorySettingsForm,
   type RepositorySettingsFormHandle,
 } from '../../features/repository-settings'
+import { ApiError } from '../../shared/api/client'
 import { useTranslation } from '../../shared/i18n'
 import { LinkButton, PageHeader } from '../../shared/ui'
 import { VCS_PROVIDER_LABEL } from '../../shared/model/provider'
+import { NotFoundContent } from '../../widgets/not-found'
 import { RulesStatusPanel } from '../../widgets/repository-rules'
 import { formatErrorMessage } from './lib/formatError'
 import { useRagIndexPolling } from './lib/useRagIndexPolling'
@@ -327,6 +329,9 @@ const RepositorySettingsContent: FC<{ repoId: string }> = ({ repoId }) => {
   }
 
   if (isError) {
+    if (error instanceof ApiError && error.status === 404) {
+      return <NotFoundContent />
+    }
     return (
       <Alert
         // The button is not in the `action` slot, which lays an Alert out as a row beside the text

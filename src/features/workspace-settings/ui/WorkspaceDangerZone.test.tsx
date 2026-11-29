@@ -326,6 +326,8 @@ describe('WorkspaceDangerZone', () => {
     ['500 error', new ApiError(500, 'Internal Server Error', { detail: 'raw internal trace' })],
     ['network error', new Error('raw connection reset message')],
   ])('shows localized deleteFailed without raw message on %s', async (_label, err) => {
+    queryClient.setQueryData(['repositories'], [{ id: 'keep' }])
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     setMockTransport(() => {
       throw err
     })
@@ -335,6 +337,8 @@ describe('WorkspaceDangerZone', () => {
 
     expect(await screen.findByText('Не удалось удалить воркспейс')).toBeTruthy()
     expect(screen.queryByText(/raw internal trace|raw connection reset/i)).toBeNull()
+    expect(queryClient.getQueryData(['repositories'])).toEqual([{ id: 'keep' }])
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: AUTH_ME_QUERY_KEY })
   })
 
   it('matches workspace name containing spaces and dashes', async () => {

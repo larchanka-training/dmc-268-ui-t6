@@ -12,7 +12,7 @@ function id(value: string): string {
   return z.uuid().parse(value)
 }
 
-export function isWorkspaceNotFound(err: unknown): boolean {
+function isWorkspaceNotFound(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404
 }
 
@@ -30,9 +30,15 @@ export async function deleteWorkspace(
   input: DeleteWorkspaceRequest,
 ): Promise<void> {
   const payload = DeleteWorkspaceRequestSchema.parse(input)
-  await apiClient<unknown>(endpoints.workspaces.delete(id(workspaceId)), {
-    body: payload,
-  })
+  try {
+    await apiClient<unknown>(endpoints.workspaces.delete(id(workspaceId)), {
+      body: payload,
+    })
+  } catch (err) {
+    if (!isWorkspaceNotFound(err)) {
+      throw err
+    }
+  }
 }
 
 export function useDeleteWorkspace() {
@@ -49,11 +55,6 @@ export function useDeleteWorkspace() {
     }) => deleteWorkspace(workspaceId, { confirmation_name: confirmationName }),
     onSuccess: () => {
       resetClientCacheAfterDeletion(queryClient)
-    },
-    onError: (err) => {
-      if (isWorkspaceNotFound(err)) {
-        resetClientCacheAfterDeletion(queryClient)
-      }
     },
   })
 }
