@@ -524,27 +524,27 @@ Storybook; не добавлять экранную логику перепис�
 
 ## 10. Проверенные компоненты
 
-| Компонент                                             | Чем приведён к виду                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------- |
-| InputNumber, Switch, Checkbox, Radio                  | токены                                                        |
-| Button                                                | токены и `antd.css` (кнопка опасного действия с рамкой)       |
-| Modal, Tooltip, Alert, Skeleton, Empty, Card, message | токены                                                        |
-| Popover                                               | токены и общая обёртка `InfoHint` с клавиатурным управлением  |
-| Descriptions, Collapse, Layout, Avatar, List, Result  | токены                                                        |
-| Typography                                            | токены и `antd.css` (радиус `code` в тексте)                  |
-| Segmented                                             | токены, `antd.css` и общая обёртка с обязательным именем      |
-| CodeBlock                                             | свой компонент и CSS Module: 12px/21px, scroll-focus 2px/link |
-| CodeEditor                                            | свой компонент, тема CodeMirror и CSS Module: 12px/21px       |
-| FilePath                                              | свой компонент и CSS Module: 12px, перенос в любом месте      |
-| ErrorBoundary                                         | свой компонент: на месте упавшего блока `Alert` с токенами    |
-| Table, Pagination                                     | токены и `antd.css`                                           |
-| Select, Input, Form, Breadcrumb, Dropdown             | токены и `antd.css`                                           |
-| Steps                                                 | токены и `antd.css`; для этапов обёртка `ProgressSteps`       |
-| Menu                                                  | токены, `antd.css` и обёртка `NavMenu`                        |
-| Tree                                                  | токены; для журнала шагов обёртка `TraceTree`                 |
-| Tag                                                   | свой компонент, `Tag` из Ant Design не используется           |
-| Spin                                                  | индикатор заменён на наш `Spinner` (кольцо) через провайдер   |
-| PageLoader                                            | свой компонент, кольцо в нём — наш `Spinner`                  |
+| Компонент                                             | Чем приведён к виду                                                          |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| InputNumber, Switch, Checkbox, Radio                  | токены                                                                       |
+| Button                                                | токены и `antd.css` (опасное действие с рамкой; иконка 16px, в `small` 14px) |
+| Modal, Tooltip, Alert, Skeleton, Empty, Card, message | токены                                                                       |
+| Popover                                               | токены и общая обёртка `InfoHint` с клавиатурным управлением                 |
+| Descriptions, Collapse, Layout, Avatar, List, Result  | токены                                                                       |
+| Typography                                            | токены и `antd.css` (радиус `code` в тексте)                                 |
+| Segmented                                             | токены, `antd.css` и общая обёртка с обязательным именем                     |
+| CodeBlock                                             | свой компонент и CSS Module: 12px/21px, scroll-focus 2px/link                |
+| CodeEditor                                            | свой компонент, тема CodeMirror и CSS Module: 12px/21px                      |
+| FilePath                                              | свой компонент и CSS Module: 12px, перенос в любом месте                     |
+| ErrorBoundary                                         | свой компонент: на месте упавшего блока `Alert` с токенами                   |
+| Table, Pagination                                     | токены и `antd.css`                                                          |
+| Select, Input, Form, Breadcrumb, Dropdown             | токены и `antd.css`                                                          |
+| Steps                                                 | токены и `antd.css`; для этапов обёртка `ProgressSteps`                      |
+| Menu                                                  | токены, `antd.css` и обёртка `NavMenu`                                       |
+| Tree                                                  | токены; для журнала шагов обёртка `TraceTree`                                |
+| Tag                                                   | свой компонент, `Tag` из Ant Design не используется                          |
+| Spin                                                  | индикатор заменён на наш `Spinner` (кольцо) через провайдер                  |
+| PageLoader                                            | свой компонент, кольцо в нём — наш `Spinner`                                 |
 
 У каждого компонента из таблицы есть история в Storybook в разделе «Ant Design» или
 «Свои компоненты». Истории «Ant Design/Segmented» используют общую именованную обёртку.
