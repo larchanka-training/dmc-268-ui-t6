@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App'
 import { useAuthStore } from '../features/auth'
+import { useWorkspaceStore } from '../features/workspace'
 import { i18n } from '../shared/i18n'
 import { createRoutes } from './routes'
 
@@ -41,6 +42,7 @@ afterEach(() => {
   cleanup()
   for (const router of routers.splice(0)) router.dispose()
   useAuthStore.setState(originalAuth, true)
+  useWorkspaceStore.setState({ selectedId: null })
   vi.restoreAllMocks()
 })
 
@@ -87,5 +89,51 @@ describe('an unknown address for a signed-in user', () => {
       ),
     ).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Go to repositories' })).toBeTruthy()
+  })
+
+  it('offers available workspaces on the 404 page and switches to the chosen workspace on /repositories', async () => {
+    await i18n.changeLanguage('ru')
+    const alphaId = '11111111-1111-4111-8111-000000000001'
+    const betaId = '11111111-1111-4111-8111-000000000002'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        if (url.endsWith('/auth/me')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: 1,
+                login: 'alice',
+                name: 'Alice',
+                avatarUrl: null,
+                workspaces: [
+                  { id: alphaId, name: 'alpha-ws', installationId: 101, role: 'owner' },
+                  { id: betaId, name: 'beta-ws', installationId: 102, role: 'admin' },
+                ],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            ),
+          )
+        }
+        return Promise.resolve(
+          new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }),
+        )
+      }),
+    )
+
+    const router = renderAt('/workspaces/deleted-id/settings')
+
+    expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+    expect(await screen.findByText('Или перейдите к доступным воркспейсам:')).toBeTruthy()
+    const betaLink = await screen.findByRole('link', { name: 'beta-ws' })
+    fireEvent.click(betaLink)
+
+    expect(await screen.findByRole('heading', { name: 'RepositoriesPage' })).toBeTruthy()
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/repositories')
+      expect(useWorkspaceStore.getState().selectedId).toBe(betaId)
+    })
   })
 })

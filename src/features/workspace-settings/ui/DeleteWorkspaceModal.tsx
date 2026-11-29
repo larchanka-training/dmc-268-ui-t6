@@ -5,7 +5,7 @@ import type { Workspace } from '../../../entities/user'
 import { ApiError } from '../../../shared/api/client'
 import { useTranslation } from '../../../shared/i18n'
 import { useDisabledButtonClass } from '../../../shared/ui'
-import { useDeleteWorkspace } from '../api'
+import { isWorkspaceNotFound, useDeleteWorkspace } from '../api'
 import { WorkspaceNameMismatchErrorSchema } from '../model/schemas'
 import styles from './DeleteWorkspaceModal.module.css'
 
@@ -139,12 +139,15 @@ function useDeleteWorkspaceDialog(
     setErrorMessage(null)
     try {
       await mutateAsync({ workspaceId: workspace.id, confirmationName: confirmationInput })
-      message.success(t('settings.workspace.dangerZone.successNotification'))
-      onSuccess()
-      handleClose()
     } catch (err) {
-      setErrorMessage(t(deleteErrorKey(err)))
+      if (!isWorkspaceNotFound(err)) {
+        setErrorMessage(t(deleteErrorKey(err)))
+        return
+      }
     }
+    message.success(t('settings.workspace.dangerZone.successNotification'))
+    onSuccess()
+    handleClose()
   }
 
   return {

@@ -44,6 +44,7 @@ export const layout = {
     description:
       'There is no such address in the dashboard. Check the link or open the list of repositories.',
     toRepositories: 'Go to repositories',
+    availableWorkspaces: 'Or switch to an available workspace:',
   },
   routeOffline: 'No network connection. The page will open once you are back online',
   networkOffline:
