@@ -143,16 +143,16 @@ describe('an unknown address for a signed-in user', () => {
     [
       'deleted repository settings direct link',
       '/repositories/11111111-1111-4111-8111-000000000202/settings',
-      '/repos',
+      '/no-such-path',
     ],
   ])(
-    'renders shared 404 recovery with available workspaces on %s 404 response',
-    async (_label, path, apiPath) => {
+    'renders shared 404 recovery with available workspaces on %s',
+    async (_label, path, notFoundPath) => {
       await i18n.changeLanguage('ru')
       const alphaId = '11111111-1111-4111-8111-000000000001'
       stubFetchWith({
         workspaces: [{ id: alphaId, name: 'alpha-ws', installationId: 101, role: 'owner' }],
-        notFoundPaths: [apiPath],
+        notFoundPaths: [notFoundPath],
       })
 
       renderAt(path)

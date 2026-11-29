@@ -412,7 +412,6 @@ src/pages/login/LoginPage.module.css
 src/pages/login/LoginPage.motion.test.tsx
 src/pages/login/LoginPage.test.tsx
 src/pages/login/LoginPage.tsx
-src/pages/not-found/NotFoundPage.module.css
 src/pages/not-found/NotFoundPage.tsx
 src/pages/playground/PlaygroundPage.module.css
 src/pages/playground/PlaygroundPage.test.tsx
@@ -651,6 +650,9 @@ src/widgets/diff-viewer/ui/RunDiff.test.tsx
 src/widgets/diff-viewer/ui/RunDiff.tsx
 src/widgets/diff-viewer/ui/diff-layout.css
 src/widgets/diff-viewer/ui/diff-theme.css
+src/widgets/not-found/index.ts
+src/widgets/not-found/ui/NotFoundContent.module.css
+src/widgets/not-found/ui/NotFoundContent.tsx
 src/widgets/repository-list/index.ts
 src/widgets/repository-list/lib/accessRefreshPresentation.test.ts
 src/widgets/repository-list/lib/accessRefreshPresentation.ts

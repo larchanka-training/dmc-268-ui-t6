@@ -45,7 +45,6 @@ export const runs = {
     restart: 'Restart',
   },
   errors: {
-    runNotFound: 'Run not found',
     runLoadFailed: 'Could not load the run',
     runLoad: 'Error loading the run',
     diffNotFound: 'No diff found for this run',

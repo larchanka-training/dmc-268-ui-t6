@@ -356,7 +356,7 @@ const RepositorySettingsContent: FC<{ repoId: string }> = ({ repoId }) => {
     )
   }
 
-  return <NotAvailable description={t('settings.notFound')} />
+  return <NotFoundContent />
 }
 
 export const RepositorySettingsPage: FC = () => {
