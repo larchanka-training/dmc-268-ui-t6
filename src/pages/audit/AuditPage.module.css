@@ -18,8 +18,23 @@
 
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.filters:global(.ant-form-inline) :global(.ant-form-item) {
+  flex: 1 1 160px;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline-end: 0;
+}
+
+.statusSelect {
+  width: 100%;
+  min-width: 0;
 }
 
 .runLink {

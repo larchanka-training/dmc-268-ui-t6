@@ -2,12 +2,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { disabledRagIndex } from '../../entities/repository'
 import type { MetricsSummary } from '../../entities/metrics'
+import { i18n } from '../../shared/i18n'
+import { boundLabelText } from '../../test/boundLabel'
 import { AnalyticsPage } from './AnalyticsPage'
 import * as durationByDay from './ui/DurationByDay'
 import * as findingsByDay from './ui/FindingsByDay'
@@ -180,6 +182,30 @@ afterEach(() => {
 })
 
 describe('AnalyticsPage', () => {
+  it('binds a visible repository label to the filter', async () => {
+    stubFetch((url) =>
+      url.pathname.endsWith('/repos')
+        ? { status: 200, body: [REPO] }
+        : { status: 200, body: summary() },
+    )
+    renderPage()
+    const repository = await screen.findByRole('combobox', {
+      name: (name) => name === 'Репозиторий',
+    })
+    expect(boundLabelText(repository)).toBe('Репозиторий')
+    try {
+      await act(async () => {
+        await i18n.changeLanguage('en')
+      })
+      const english = screen.getByRole('combobox', { name: (name) => name === 'Repository' })
+      expect(boundLabelText(english)).toBe('Repository')
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('ru')
+      })
+    }
+  })
+
   it('shows the tiles, including critical apart from high, and the day table', async () => {
     stubFetch((url) =>
       url.pathname.endsWith('/repos')
