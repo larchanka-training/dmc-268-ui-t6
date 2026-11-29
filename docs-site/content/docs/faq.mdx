@@ -102,10 +102,22 @@ unchanged files that use the changed code, so it may cost more.
 
 ### Where can I read more about a repository setting?
 
-On the repository settings page, the line below **RAG** or **Automatic review** gives the short
-explanation. Use the ⓘ button beside it for details: hover or click it, or focus it and press
-Enter or Space. Press Escape to close the explanation. RAG's details explain that its index stores
-code structure, not code text.
+On the repository settings page, the line under **RAG** is a short explanation. Use the ⓘ button
+beside it for details: hover or click it, or focus it and press Enter or Space. Press Escape to
+close the explanation. RAG's details explain that its index stores code structure, not code text.
+
+The line under **Auto-review all pull requests** (GitHub) is the whole explanation, with no ⓘ
+button. On: the bot reviews every open pull request, no label is needed, and that spends the model
+budget. Off: it reviews only pull requests with the `ai-review` label. There is no separate state
+where reviews are fully off. GitLab and Bitbucket do not use the label, so their line does not
+mention it: on reviews every request, off means automatic reviews do not start.
+
+### When does a GitHub pull request get a review?
+
+With **Auto-review all pull requests** on, every open pull request is reviewed after CI passes.
+The `ai-review` label is not needed. With the switch off, only a pull request that has the
+`ai-review` label is reviewed. Someone with triage access or higher adds that label. To stop the
+bot entirely, remove the repository from the GitHub App installation.
 
 ### Can I link directly to a landing section?
 
@@ -148,10 +160,12 @@ The page shows outages only: a failed or skipped run does not change it, see
 
 Check these in order:
 
-1. **The label.** It must be exactly `ai-review`. If it was deleted from the repository, create
-   it again with that name. On GitHub, only people with triage access or higher can add labels.
-2. **The repository.** It must be connected, with **Automatic review** on. If it is missing from
-   **Repositories**, click **Refresh access**.
+1. **The mode.** On GitHub, open the repository settings. If **Auto-review all pull requests** is
+   on, the label is not required. If it is off, the pull request needs the label `ai-review`. If
+   that label was deleted from the repository, create it again with that name. On GitHub, only
+   people with triage access or higher can add labels.
+2. **The repository.** It must be connected. If it is missing from **Repositories**, click
+   **Refresh access**.
 3. **The pull request** is open and targets a branch that matches the branch filter.
 4. **CI.** By default the review waits until the other checks pass. A failed or stuck check keeps
    it waiting. Fix CI, or set **CI waiting** to Never.
@@ -166,7 +180,7 @@ Check these in order:
 | `rule_not_matched` | The target branch does not match the branch filter. |
 | `all_changes_ignored` | Every changed file is ignored, build output or binary. |
 | `no_changes` | The pull request has no changed files. |
-| `repo_disabled` | **Automatic review** was switched off before the run started. No check is posted. |
+| `repo_disabled` | Reviews were not allowed to start for this repository before the run started. No check is posted. |
 | `budget_paused` | The daily budget is used up, reviews are paused. |
 
 ### A run failed

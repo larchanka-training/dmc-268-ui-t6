@@ -25,10 +25,10 @@ export function RunDetailMock() {
 export function AutoReviewSnippet() {
   return (
     <ScreenImage
-      caption="The Automatic review switch."
+      caption="The Auto-review all pull requests switch."
       name="settings-auto-review"
-      alt="Screenshot of the Automatic review switch in repository settings, with its hint."
-      note="The short line and ⓘ explanation use the app's own wording. Today a pull request still needs the ai-review label, see above."
+      alt="Screenshot of the Auto-review all pull requests switch in repository settings, with its hint."
+      note="The line under the switch is the app's own wording. On reviews every open pull request. Off reviews only pull requests with the ai-review label."
     />
   )
 }

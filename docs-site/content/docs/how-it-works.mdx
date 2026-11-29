@@ -4,11 +4,12 @@ description: When a review starts and how to read the result.
 icon: Workflow
 ---
 
-import { StatusBadge } from '@/components/status-badge'
-
 <Flow
   steps={[
-    { title: 'Label', text: 'You add ai-review to an open pull request.' },
+    {
+      title: 'Open a pull request',
+      text: 'With auto-review on, that is enough. With it off, add the ai-review label.',
+    },
     { title: 'Wait for CI', text: 'Reviewer waits until the other checks pass.' },
     { title: 'Review', text: 'It reads the diff and drafts findings.' },
     { title: 'Post', text: 'It posts one review and finishes the AI Review check.' },
@@ -17,21 +18,20 @@ import { StatusBadge } from '@/components/status-badge'
 
 ## When a review starts
 
-A review starts when the pull request has the `ai-review` label, CI on the latest commit has
-passed and the repository's **Automatic review** switch is on.
+On GitHub, **Auto-review all pull requests** chooses the trigger. On: every open pull request is
+reviewed, and the label is not needed. Off: only pull requests with the `ai-review` label are
+reviewed. There is no separate state where reviews are fully off: without the label, nothing
+starts. To stop the bot entirely, remove the repository from the GitHub App installation.
 
-<Callout title="Today the label is needed">
-  Despite its name, the **Automatic review** switch only turns reviews on or off for the
-  repository. A pull request still needs the `ai-review` label.
-</Callout>
+GitLab and Bitbucket do not use the label. There the same switch turns automatic reviews of every
+request on or off.
 
-<StatusBadge /> Soon the switch will choose the trigger. On: every pull request is reviewed
-automatically, without the label. Off: only pull requests with the `ai-review` label.
+In either mode, CI on the latest commit still has to pass.
 
 ## New commits
 
 Each commit is reviewed once. A new push stops the review of the old commit and the new commit
-is reviewed once CI passes; the label stays. To review the same commit again, click **Restart**
+is reviewed once CI passes. To review the same commit again, click **Restart**
 on the run in the dashboard.
 
 ## Read the result
@@ -52,7 +52,7 @@ as neutral, skipped or cancelled and never fails, so do not make it a required c
 
 | Setting | Behaviour |
 | --- | --- |
-| Auto (default) | Waits for checks if the commit has any. With no checks, starts about 2 minutes after the label or the latest push, whichever is later. |
+| Auto (default) | Waits for checks if the commit has any. With no checks, starts about 2 minutes after the pull request is eligible or the latest push, whichever is later. |
 | Always | Always waits for successful CI. With no CI, the review never starts. |
 | Never | Starts right away. |
 
@@ -65,7 +65,8 @@ counted.
 
 - Removing the label stops reviews of later pushes. A run already waiting or working keeps going;
   click **Cancel** on the run to stop it.
-- Switching **Automatic review** off stops new runs, and a waiting run is skipped.
+- Switching **Auto-review all pull requests** off means later pushes on GitHub are reviewed only
+  when the pull request has the `ai-review` label.
 - Closing the pull request stops an active run.
 - Other labels and events caused by the Reviewer bot are ignored. Older reviews stay on the pull
   request.
