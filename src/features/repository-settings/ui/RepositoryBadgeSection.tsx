@@ -14,6 +14,52 @@ export interface RepositoryBadgeSectionProps {
   fullName: string
 }
 
+interface BadgePreviewProps {
+  previewPath: string
+  previewError: boolean
+  alt: string
+  unavailableText: string
+  onError: () => void
+}
+
+const BadgePreview: FC<BadgePreviewProps> = ({
+  previewPath,
+  previewError,
+  alt,
+  unavailableText,
+  onError,
+}) => (
+  <div className={styles.previewContainer}>
+    {previewError ? (
+      <Text type="secondary">{unavailableText}</Text>
+    ) : (
+      <img
+        alt={alt}
+        className={styles.previewImage}
+        key={previewPath}
+        onError={onError}
+        src={previewPath}
+      />
+    )}
+  </div>
+)
+
+interface SnippetRowProps {
+  snippet: string
+  snippetLabel: string
+  copyLabel: string
+  onCopy: () => void
+}
+
+const SnippetRow: FC<SnippetRowProps> = ({ snippet, snippetLabel, copyLabel, onCopy }) => (
+  <Flex align="center" className={styles.snippetRow} gap={8}>
+    <CodeBlock aria-label={snippetLabel} className={styles.snippetBox} role="region" variant="box">
+      {snippet}
+    </CodeBlock>
+    <Button onClick={onCopy}>{copyLabel}</Button>
+  </Flex>
+)
+
 export const RepositoryBadgeSection: FC<RepositoryBadgeSectionProps> = ({ provider, fullName }) => {
   const { t } = useTranslation()
   const { message } = App.useApp()
@@ -40,39 +86,24 @@ export const RepositoryBadgeSection: FC<RepositoryBadgeSectionProps> = ({ provid
   return (
     <section aria-label={t('settings.badge.title')} className={styles.root}>
       <Text strong>{t('settings.badge.title')}</Text>
-      <div className={styles.previewContainer}>
-        {previewError ? (
-          <Text type="secondary">{t('settings.badge.previewUnavailable')}</Text>
-        ) : (
-          <img
-            alt={t('settings.badge.previewAlt')}
-            className={styles.previewImage}
-            key={previewPath}
-            onError={() => {
-              setFailedPreviewPath(previewPath)
-            }}
-            src={previewPath}
-          />
-        )}
-      </div>
+      <BadgePreview
+        alt={t('settings.badge.previewAlt')}
+        onError={() => {
+          setFailedPreviewPath(previewPath)
+        }}
+        previewError={previewError}
+        previewPath={previewPath}
+        unavailableText={t('settings.badge.previewUnavailable')}
+      />
       <Text type="secondary">{t('settings.badge.publicOnlyNotice')}</Text>
-      <Flex align="center" className={styles.snippetRow} gap={8}>
-        <CodeBlock
-          aria-label={t('settings.badge.snippetLabel')}
-          className={styles.snippetBox}
-          role="region"
-          variant="box"
-        >
-          {snippet}
-        </CodeBlock>
-        <Button
-          onClick={() => {
-            void handleCopy()
-          }}
-        >
-          {t('settings.badge.copy')}
-        </Button>
-      </Flex>
+      <SnippetRow
+        copyLabel={t('settings.badge.copy')}
+        onCopy={() => {
+          void handleCopy()
+        }}
+        snippet={snippet}
+        snippetLabel={t('settings.badge.snippetLabel')}
+      />
     </section>
   )
 }
