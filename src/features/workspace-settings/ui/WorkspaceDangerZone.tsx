@@ -13,12 +13,44 @@ export interface WorkspaceDangerZoneProps {
   onDeleted?: () => void
 }
 
+interface DangerZoneActionProps {
+  isOwnerAllowed: boolean
+  buttonLabel: string
+  disabledReason: string
+  onOpen: () => void
+}
+
+const DangerZoneAction: FC<DangerZoneActionProps> = ({
+  isOwnerAllowed,
+  buttonLabel,
+  disabledReason,
+  onOpen,
+}) => {
+  const reasonId = useId()
+  if (isOwnerAllowed) {
+    return (
+      <Button danger onClick={onOpen}>
+        {buttonLabel}
+      </Button>
+    )
+  }
+  return (
+    <>
+      <Button aria-describedby={reasonId} danger disabled>
+        {buttonLabel}
+      </Button>
+      <Text id={reasonId} type="secondary">
+        {disabledReason}
+      </Text>
+    </>
+  )
+}
+
 export const WorkspaceDangerZone: FC<WorkspaceDangerZoneProps> = ({ workspace, onDeleted }) => {
   const { t } = useTranslation()
   const [modalOpen, setModalOpen] = useState(false)
   // The dialog deletes the workspace it was opened for, even when the current one changes meanwhile.
   const [target, setTarget] = useState(workspace)
-  const reasonId = useId()
 
   // Fail closed when role is missing or unknown (ADR 0003 / api#373): only explicit Owner can delete.
   const isOwnerAllowed = workspace.role === 'owner'
@@ -35,26 +67,15 @@ export const WorkspaceDangerZone: FC<WorkspaceDangerZoneProps> = ({ workspace, o
             <Paragraph type="secondary">{t('settings.workspace.dangerZone.description')}</Paragraph>
           </div>
           <div className={styles.action}>
-            {isOwnerAllowed ? (
-              <Button
-                danger
-                onClick={() => {
-                  setTarget(workspace)
-                  setModalOpen(true)
-                }}
-              >
-                {t('settings.workspace.dangerZone.deleteButton')}
-              </Button>
-            ) : (
-              <>
-                <Button aria-describedby={reasonId} danger disabled>
-                  {t('settings.workspace.dangerZone.deleteButton')}
-                </Button>
-                <Text id={reasonId} type="secondary">
-                  {disabledReason}
-                </Text>
-              </>
-            )}
+            <DangerZoneAction
+              buttonLabel={t('settings.workspace.dangerZone.deleteButton')}
+              disabledReason={disabledReason}
+              isOwnerAllowed={isOwnerAllowed}
+              onOpen={() => {
+                setTarget(workspace)
+                setModalOpen(true)
+              }}
+            />
           </div>
         </div>
       </Card>
