@@ -139,6 +139,17 @@ export const settings = {
     serverRejectedThreshold: 'The server did not accept the threshold',
     serverRejectedValue: 'The server did not accept the value',
   },
+  badge: {
+    title: 'README badge',
+    previewAlt: 'Reviewer check status for this repository',
+    snippetLabel: 'Markdown snippet',
+    copy: 'Copy',
+    copied: 'Snippet copied to clipboard',
+    copyFailed: 'Failed to copy to clipboard',
+    previewUnavailable: 'Preview unavailable',
+    publicOnlyNotice:
+      'The badge displays the status of public repositories only. For private repositories, a neutral "no data" status is shown.',
+  },
   branchMask: {
     tooLong: 'The mask on line {{line}} is longer than 255 characters',
     tooMany: 'No more than 20 masks',
@@ -151,5 +162,38 @@ export const settings = {
     start: 'cannot start with "/" or "-"',
     end: 'cannot end with "/", "." or ".lock"',
     at: '"@" cannot be a mask',
+  },
+  workspace: {
+    title: 'Workspace settings',
+    general: {
+      title: 'General',
+      name: 'Workspace name',
+      id: 'Workspace ID',
+      installationId: 'GitHub App Installation ID',
+      role: 'Your role',
+      roleOwner: 'Owner',
+      roleAdmin: 'Admin',
+      roleBilling: 'Billing',
+      roleMember: 'Member',
+      roleReadOnly: 'Read only',
+    },
+    team: {
+      title: 'Team and access',
+      description: 'Manage members, invite teammates, and assign roles.',
+      noAccess:
+        'Team and member management is available only to the Owner and Admins of the workspace.',
+      placeholder:
+        'Team management features (invitations, role assignments) will be configured here.',
+    },
+    billing: {
+      title: 'Billing and plan',
+      description: 'View balance, expenses, and plan.',
+      noAccess:
+        'Subscription management and balance top-up are available to Owner, Admin, and Billing roles.',
+      placeholder: 'Balance, plan details, and payment methods will be shown here.',
+    },
+    readOnlyNotice: 'Workspace role is unavailable — read-only access.',
+    loadFailed: 'Could not load workspace data.',
+    noWorkspace: 'No workspace selected.',
   },
 }

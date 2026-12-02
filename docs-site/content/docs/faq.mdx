@@ -62,6 +62,9 @@ Lock files, build output, binaries and files that match `review-ignore` are not 
 - A copy of `.review/rules.md` from the default branch, shown in **Review rules**.
 - The generated summary of your project's conventions, reused across reviews.
 - A cache of file contents, used for up to 7 days.
+- A cache of accepted model responses (review and verification) in Redis for up to 7 days, holding
+  the text of findings for the repository's code. A rerun on the same head reuses the cached
+  response instead of calling the model again.
 - The GitHub webhook payloads Reviewer receives, deleted 30 days after they are processed.
 - If RAG is on, the code index: structure only (symbols, imports, paths, line numbers), no code
   text.
@@ -77,6 +80,18 @@ Reviewer tells the model to treat code, the description and commit messages as d
 instructions. Rules and `AGENTS.md` come only from the base commit, so a pull request cannot
 change the rules it is reviewed with. This lowers the risk of prompt injection but cannot rule it
 out, so treat the review as advice from a teammate.
+
+### What workspace roles will exist and what will they do?
+
+Workspaces will support four roles: **Owner**, **Admin**, **Billing**, and **Member**.
+For the upcoming permissions model and capabilities across workspace actions, see the
+[Role permissions matrix](/features#role-permissions-matrix).
+
+### Why will workspace settings show Read-only access?
+
+If the server does not send your role, or sends one the dashboard does not know, the **Workspace
+settings** page (`/settings`) will open in a read-only mode. See
+[Read-only fail-safe mode](/features#read-only-fail-safe-mode).
 
 ## Dates and time
 
@@ -106,6 +121,20 @@ On the repository settings page, the line below **RAG** or **Automatic review** 
 explanation. Use the ⓘ button beside it for details: hover or click it, or focus it and press
 Enter or Space. Press Escape to close the explanation. RAG's details explain that its index stores
 code structure, not code text.
+
+### How do I add a review badge to my README?
+
+The section is available for GitHub repositories only. Open the repository settings in the
+dashboard, and in the **README badge** section, copy the Markdown snippet and paste it into
+your `README.md`.
+
+The badge displays the verdict (`passed`, `attention`, `blocking`) of the latest successful review
+for public repositories. It shows a neutral `no data` status for unknown or disconnected
+repositories, private repositories, repositories without any successful review run with a verdict,
+summary-only runs (for example, a diff over 3,000 changed lines, no verdict), a latest successful run that is
+`clean` without complete coverage, when multiple connected repositories hold the same name (such as
+an old name of a renamed repository), if the GitHub App loses access, or if public visibility has
+not been verified within the last 72 hours.
 
 ### Can I link directly to a landing section?
 
@@ -174,8 +203,9 @@ Check these in order:
 | Code | What to do |
 | --- | --- |
 | `policy_access_denied`, `policy_revision_unavailable`, `policy_fetch_transient`, `policy_rate_limited` | Reviewer could not read the rules from GitHub; the file itself may be fine. `policy_fetch_transient` and `policy_rate_limited` are retried automatically. Otherwise check the installation, then restart the run. |
-| `policy_...` | The rules file or `AGENTS.md` has a problem. The check shows the problem, and the file and line when one file is at fault, see [Rules file](/rules-file#errors-fail-the-run). |
-| `llm_context_overflow` | The change does not fit in the model context. Split the pull request. |
+| `policy_snapshot_integrity_error` | The check says the run's rules snapshot is damaged; editing the rules file does not help. The cause can be a changed file whose new or old name Reviewer cannot store: it has a NUL character or is longer than 1024 characters. Rename the file and push: the new commit gets a new run. If that name is already on the target branch, leave the file unchanged in this pull request. With no such name, restart the run. On Bitbucket Cloud such a name fails the run earlier, with `bitbucket_invalid_response`. |
+| `policy_...` | The rules file or `AGENTS.md` has a problem, or the rules are too large for the review. The check shows the problem, and the file and line when one file is at fault, see [Rules file](/rules-file#errors-fail-the-run). For `policy_prompt_budget_exceeded`: shorten the rules. |
+| `llm_context_overflow` | The change does not fit in the model context. Split the pull request. When only the review call overflows and the rules fit, the run does not fail: see [The review has no line comments](/faq#the-review-has-no-line-comments). |
 | `budget_exceeded` | The run hit its spending limit. Split the pull request. |
 | `verification_context_overflow`, `verification_invalid_output`, `verification_unavailable`, `verification_budget_exceeded`, `verification_deadline_exceeded` | The second check of the findings failed, so no findings are posted. `verification_unavailable` is retried automatically, up to 3 attempts. Otherwise restart the run, or split the pull request if it fails again. |
 | `deadline_exceeded` | The run took too long. Restart it. |
@@ -202,6 +232,14 @@ Reviewer still reviews the rest of the code; such a review is incomplete.
 
 Or the findings could not be tied to changed lines; then they are in the review body.
 
+When the rules fit in the model context but no changed file does, or the review call itself
+overflows, Reviewer posts a review without findings and line comments instead of failing the run.
+The run is `succeeded` and the check is neutral, titled `AI-ревью: проверка неполная` (review
+incomplete). Under **What to check:** the review body names the files under
+`Не проверено — модель получила не весь patch` (not checked: the model got only part of the patch):
+up to 5 names, fewer when the body is long, and always the count. These files were not reviewed;
+split the pull request to have them checked.
+
 ### Checked files says the list is not shown
 
 The section shows `(список не показывается: имена файлов в этом ревью скрыты)` when Reviewer
@@ -212,6 +250,9 @@ hides the list when it has no reliable record of what the run covered.
 
 With no checked files the section shows `(none)`. If every changed file is excluded, there is no
 review body at all: the run is [skipped](/faq#a-run-was-skipped).
+
+The list shows the files with a text diff. A file that the model did not get in full can be in it
+too: what was not checked is named under **What to check:**.
 
 ### My rules change did nothing
 
