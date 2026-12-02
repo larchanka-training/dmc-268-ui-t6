@@ -50,7 +50,7 @@ function LinkButton(props: { to: string; children: ReactNode }): JSX.Element {
 
 export function AnalyticsPage(): JSX.Element {
   const { t } = useTranslation()
-  const repositoryId = useId()
+  const repositorySelectId = useId()
   const { filter, setFilter } = useAnalyticsFilterParams()
   const summaryQuery = useMetricsSummary({ range: filter.range, repo: filter.repo })
   const repositoriesQuery = useRepositories()
@@ -74,11 +74,11 @@ export function AnalyticsPage(): JSX.Element {
           ]}
           value={filter.range}
         />
-        <Form.Item htmlFor={repositoryId} label={t('analytics.repository')}>
+        <Form.Item htmlFor={repositorySelectId} label={t('analytics.repository')}>
           <Select
             aria-label={t('analytics.repository')}
             className={styles.repositorySelect}
-            id={repositoryId}
+            id={repositorySelectId}
             onChange={(value: string) => {
               setFilter({ ...filter, repo: value === 'all' ? undefined : value })
             }}
