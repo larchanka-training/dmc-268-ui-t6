@@ -20,6 +20,7 @@ import 'react-diff-view/style/index.css'
 import '../../../src/widgets/diff-viewer/ui/diff-theme.css'
 import '../../../src/widgets/diff-viewer/ui/diff-layout.css'
 import {
+  BlockHeading,
   CodeBlock,
   cx,
   PageHeader,
@@ -255,7 +256,9 @@ export function RunDetailScreen() {
           />
           <div className={inspectorStyles.columns}>
             <section className={inspectorStyles.trace}>
-              <h2 className={inspectorStyles.label}>Review session</h2>
+              <BlockHeading className={inspectorStyles.label} level={2}>
+                Review session
+              </BlockHeading>
               <div className={treeStyles.root}>
                 <TraceTree selectedKeys={[`action-${String(SELECTED)}`]} treeData={TREE_DATA} />
                 <Collapse
@@ -288,7 +291,7 @@ export function RunDetailScreen() {
               </div>
             </section>
             <section className={pageStyles.diff}>
-              <h2 className={pageStyles.label}>Diff and findings</h2>
+              <BlockHeading level={2}>Diff and findings</BlockHeading>
               <Form className={filterStyles.bar} layout="inline">
                 <Form.Item className={filterStyles.files} label="Files">
                   <Select mode="multiple" placeholder="All files" />

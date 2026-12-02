@@ -78,6 +78,17 @@ describe('BlockHeading', () => {
     headingRef.current?.focus()
     expect(document.activeElement).toBe(heading)
   })
+
+  it('keeps its own class next to the class of the caller', () => {
+    render(
+      <BlockHeading className="caller" level={2}>
+        Числа по дням
+      </BlockHeading>,
+    )
+    const classes = screen.getByRole('heading', { name: 'Числа по дням' }).className.split(' ')
+    expect(classes).toContain('caller')
+    expect(classes).toHaveLength(2)
+  })
 })
 
 describe('the block-heading role', () => {
@@ -128,20 +139,31 @@ describe('the RulesStatusPanel heading keeps its focus ring', () => {
 })
 
 describe('screens do not size a block heading themselves', () => {
+  /** A block heading on a screen: `.label`, the layout class `blockHeading`, or a bare `h1`–`h6`. */
+  const headingSelector = /\.label(?![\w-])|\.blockHeading(?![\w-])|(?:^|[\s>+~])h[1-6](?![\w-])/
   const screenCss = [
     'src/widgets/repository-rules/ui/RulesStatusPanel.module.css',
     'src/widgets/run-inspector/ui/RunInspector.module.css',
-    'src/pages/runs/RunDetailPage.module.css',
     'src/pages/analytics/AnalyticsPage.module.css',
+    'src/pages/analytics/ui/TodayBudget.module.css',
+    'src/features/bitbucket-connections/ui/BitbucketConnectionsPanel.module.css',
   ]
 
-  it('sets no font-size on a block-heading class in those stylesheets', () => {
+  it('sets no font-size or font-weight on a block-heading rule', () => {
     for (const path of screenCss) {
-      const headingRules = cssRules(path).filter((rule) => /\.label(?![\w-])/.test(rule.selector))
+      const headingRules = cssRules(path).filter((rule) => headingSelector.test(rule.selector))
+      expect(headingRules.length, path).toBeGreaterThan(0)
       for (const rule of headingRules) {
-        expect(rule.declarations, `${path} ${rule.selector}`).not.toContain('font-size')
+        expect(rule.declarations, `${path} ${rule.selector}`).not.toMatch(/font-size|font-weight/)
       }
     }
+  })
+
+  it('does not style the diff heading in the run page stylesheet', () => {
+    const headingRules = cssRules('src/pages/runs/RunDetailPage.module.css').filter((rule) =>
+      headingSelector.test(rule.selector),
+    )
+    expect(headingRules).toHaveLength(0)
   })
 
   it('does not use an Ant Design title for the Bitbucket block', () => {

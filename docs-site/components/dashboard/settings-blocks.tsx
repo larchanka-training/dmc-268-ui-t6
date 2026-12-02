@@ -6,7 +6,7 @@
  */
 import { Flex, Form, Input, InputNumber, Radio, Select, Switch, Typography } from 'antd'
 import { BranchesOutlined } from '@ant-design/icons'
-import { CodeBlock, InfoHint, Tag } from '../../../src/shared/ui'
+import { BlockHeading, CodeBlock, InfoHint, Tag } from '../../../src/shared/ui'
 import autoStyles from '../../../src/features/repository-settings/ui/AutoReviewSwitch.module.css'
 import ragStyles from '../../../src/features/repository-settings/ui/RagSection.module.css'
 import formStyles from '../../../src/features/repository-settings/ui/RepositorySettingsForm.module.css'
@@ -138,7 +138,7 @@ export function BranchesSeverityBlock() {
 export function RulesBlock() {
   return (
     <section className={rulesStyles.root}>
-      <h2 className={rulesStyles.label}>Review rules</h2>
+      <BlockHeading level={2}>Review rules</BlockHeading>
       <Flex gap={12} vertical>
         <Flex align="center" className={rulesStyles.meta} gap={8} wrap>
           <Tag tone="success">File found</Tag>

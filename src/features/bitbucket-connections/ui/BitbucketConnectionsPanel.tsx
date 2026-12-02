@@ -435,8 +435,10 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
   }
 
   return (
-    <section aria-label={t('bitbucket.panel.ariaLabel')}>
-      <BlockHeading level={3}>Bitbucket Cloud</BlockHeading>
+    <section aria-label={t('bitbucket.panel.ariaLabel')} className={styles.panel}>
+      <BlockHeading className={styles.blockHeading} level={3}>
+        Bitbucket Cloud
+      </BlockHeading>
       <Text>{t('bitbucket.panel.intro')}</Text>
       <div className={styles.workspaceSelect}>
         <Select
