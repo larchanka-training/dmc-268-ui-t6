@@ -1,5 +1,15 @@
-import { Alert, Button, Empty, Flex, Select, Spin, Typography, type TableColumnsType } from 'antd'
-import { useCallback, useEffect, useMemo, useRef, type FC, type ReactNode } from 'react'
+import {
+  Alert,
+  Button,
+  Empty,
+  Flex,
+  Form,
+  Select,
+  Spin,
+  Typography,
+  type TableColumnsType,
+} from 'antd'
+import { useCallback, useEffect, useId, useMemo, useRef, type FC, type ReactNode } from 'react'
 import { Link, useHref, useLinkClickHandler, useNavigate } from 'react-router'
 
 import {
@@ -62,6 +72,7 @@ const LinkButton: FC<{ to: string; children: ReactNode }> = ({ to, children }) =
 
 export const AuditPage: FC = () => {
   const { t } = useTranslation()
+  const statusId = useId()
   const navigate = useNavigate()
   const now = useMemo(() => new Date(), [])
   const { filter, setFilter, resetFilter } = useAuditFilterParams()
@@ -248,28 +259,32 @@ export const AuditPage: FC = () => {
     <>
       <PageHeader
         actions={
-          <div className={styles.filters}>
-            <Select
-              aria-label={t('audit.statusFilter')}
-              onChange={(value: RunStatus | 'all') => {
-                setFilter({
-                  ...filter,
-                  status: value === 'all' ? undefined : value,
-                })
-              }}
-              options={[
-                { value: 'all', label: t('audit.statusAll') },
-                ...RunStatusSchema.options.map((status) => ({ value: status, label: status })),
-              ]}
-              value={filter.status ?? 'all'}
-            />
+          <Form className={styles.filters} layout="inline">
+            <Form.Item htmlFor={statusId} label={t('audit.statusFilter')}>
+              <Select
+                aria-label={t('audit.statusFilter')}
+                className={styles.statusSelect}
+                id={statusId}
+                onChange={(value: RunStatus | 'all') => {
+                  setFilter({
+                    ...filter,
+                    status: value === 'all' ? undefined : value,
+                  })
+                }}
+                options={[
+                  { value: 'all', label: t('audit.statusAll') },
+                  ...RunStatusSchema.options.map((status) => ({ value: status, label: status })),
+                ]}
+                value={filter.status ?? 'all'}
+              />
+            </Form.Item>
             {filtered ? (
               <>
                 {filter.repo !== undefined ? <Tag variant="outline">{filter.repo}</Tag> : null}
                 <Button onClick={resetFilterAndFocus}>{t('audit.resetFilter')}</Button>
               </>
             ) : null}
-          </div>
+          </Form>
         }
         description={
           filter.repo !== undefined

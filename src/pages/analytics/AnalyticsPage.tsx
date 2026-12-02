@@ -1,5 +1,5 @@
-import { Alert, Button, Empty, Select, Spin } from 'antd'
-import type { JSX, ReactNode } from 'react'
+import { Alert, Button, Empty, Form, Select, Spin } from 'antd'
+import { useId, type JSX, type ReactNode } from 'react'
 import { useHref, useLinkClickHandler } from 'react-router'
 
 import { useMetricsSummary, type MetricsSummary } from '../../entities/metrics'
@@ -50,6 +50,7 @@ function LinkButton(props: { to: string; children: ReactNode }): JSX.Element {
 
 export function AnalyticsPage(): JSX.Element {
   const { t } = useTranslation()
+  const repositorySelectId = useId()
   const { filter, setFilter } = useAnalyticsFilterParams()
   const summaryQuery = useMetricsSummary({ range: filter.range, repo: filter.repo })
   const repositoriesQuery = useRepositories()
@@ -59,7 +60,7 @@ export function AnalyticsPage(): JSX.Element {
   return (
     <>
       <PageHeader description={t('analytics.description')} title={t('analytics.title')} />
-      <div className={styles.toolbar}>
+      <Form className={styles.toolbar} layout="inline">
         <Segmented
           aria-label={t('analytics.period')}
           onChange={(value) => {
@@ -73,20 +74,24 @@ export function AnalyticsPage(): JSX.Element {
           ]}
           value={filter.range}
         />
-        <Select
-          aria-label={t('analytics.repository')}
-          onChange={(value: string) => {
-            setFilter({ ...filter, repo: value === 'all' ? undefined : value })
-          }}
-          options={[
-            { value: 'all', label: t('analytics.allRepositories') },
-            ...(repositoriesQuery.data ?? []).map((repository) => ({
-              value: repository.fullName,
-              label: repository.fullName,
-            })),
-          ]}
-          value={filter.repo ?? 'all'}
-        />
+        <Form.Item htmlFor={repositorySelectId} label={t('analytics.repository')}>
+          <Select
+            aria-label={t('analytics.repository')}
+            className={styles.repositorySelect}
+            id={repositorySelectId}
+            onChange={(value: string) => {
+              setFilter({ ...filter, repo: value === 'all' ? undefined : value })
+            }}
+            options={[
+              { value: 'all', label: t('analytics.allRepositories') },
+              ...(repositoriesQuery.data ?? []).map((repository) => ({
+                value: repository.fullName,
+                label: repository.fullName,
+              })),
+            ]}
+            value={filter.repo ?? 'all'}
+          />
+        </Form.Item>
         {filter.repo !== undefined ? (
           <Button
             onClick={() => {
@@ -96,7 +101,7 @@ export function AnalyticsPage(): JSX.Element {
             {t('analytics.resetRepository')}
           </Button>
         ) : null}
-      </div>
+      </Form>
 
       {summaryQuery.isPending ? <Spin /> : null}
 

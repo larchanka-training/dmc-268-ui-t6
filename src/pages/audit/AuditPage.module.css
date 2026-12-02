@@ -18,8 +18,33 @@
 
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* The form sits in a shrink-wrapped header slot. From 576px the label stays beside the
+   select (antd.css), and the reset button stays on that same row instead of wrapping
+   under a flex item that has consumed the slot. Below that, the label is already above
+   the control, so wrapping the button does not widen the page. */
+@media (width >= 576px) {
+  .filters {
+    flex-wrap: nowrap;
+  }
+}
+
+.filters:global(.ant-form-inline) :global(.ant-form-item) {
+  flex: 1 1 160px;
+  max-width: min(320px, 100%);
+  min-width: 0;
+  margin-inline-end: 0;
+}
+
+.statusSelect {
+  width: 100%;
+  min-width: 0;
 }
 
 .runLink {
