@@ -158,18 +158,20 @@ export const GitLabConnectionsPanel: FC<GitLabConnectionsPanelProps> = ({ worksp
   const disconnect = async (installationId: string) => {
     if (!workspaceId) return
     const affectedWorkspaceId = workspaceId
+    const epoch = workspaceEpoch.current
     setBusy(true)
     setFormError(null)
     try {
       await disconnectGitLabProject(affectedWorkspaceId, installationId)
+      await refresh(affectedWorkspaceId)
+      if (epoch !== workspaceEpoch.current) return
       setManualWebhook(null)
       setAutomaticNotice(null)
-      await refresh(affectedWorkspaceId)
       void message.success(t('gitlab.panel.disconnected'))
     } catch (error) {
-      setFormError(gitlabErrorMessage(error))
+      if (epoch === workspaceEpoch.current) setFormError(gitlabErrorMessage(error))
     } finally {
-      setBusy(false)
+      if (epoch === workspaceEpoch.current) setBusy(false)
     }
   }
 

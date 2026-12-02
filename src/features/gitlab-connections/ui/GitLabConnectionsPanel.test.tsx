@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { App } from 'antd'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,12 +39,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function renderPanel() {
+function renderPanel(panelWorkspaces: Workspace[] = workspaces) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
     <QueryClientProvider client={client}>
       <App>
-        <GitLabConnectionsPanel workspaces={workspaces} />
+        <GitLabConnectionsPanel workspaces={panelWorkspaces} />
       </App>
     </QueryClientProvider>,
   )
@@ -168,5 +168,60 @@ describe('GitLab connections panel', () => {
       expect(screen.queryByRole('button', { name: 'Отключить group/review-me' })).toBeNull()
     })
     expect(calls).toContain(`DELETE /workspaces/${WORKSPACE}/gitlab/connections/${INSTALLATION}`)
+  })
+
+  it('keeps the newly selected workspace intact when disconnect finishes after the switch', async () => {
+    const second = '44444444-4444-4444-8444-444444444444'
+    let finishDelete: (() => void) | undefined
+    setMockTransport((endpoint) => {
+      if (endpoint.method === 'DELETE') {
+        return new Promise((resolve) => {
+          finishDelete = () => {
+            resolve(null)
+          }
+        })
+      }
+      if (endpoint.path.endsWith('/discovery')) return { projects: [PROJECT] }
+      if (endpoint.method === 'POST') {
+        return { ...CONNECTION, webhook: { url: WEBHOOK_URL, secret: SECRET } }
+      }
+      return {
+        connections: endpoint.path.includes(WORKSPACE) ? [CONNECTION] : [],
+      }
+    })
+    const { client } = renderPanel([
+      ...workspaces,
+      { id: second, name: 'Second team', installationId: 8 },
+    ])
+    const invalidated = vi.spyOn(client, 'invalidateQueries')
+    chooseWorkspace()
+    expect(await screen.findByText('group/review-me')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Отключить group/review-me' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отключить' }))
+    await waitFor(() => {
+      expect(finishDelete).toBeDefined()
+    })
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Portal workspace GitLab' }))
+    fireEvent.click(screen.getByText('Second team'))
+    fireEvent.change(screen.getByLabelText('Токен доступа GitLab'), { target: { value: TOKEN } })
+    fireEvent.click(screen.getByRole('button', { name: 'Найти проекты' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Подключить group/review-me' }))
+    expect(await screen.findByText(SECRET)).toBeTruthy()
+
+    await act(async () => {
+      finishDelete?.()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByText(SECRET)).toBeTruthy()
+    expect(screen.queryByText('Проект GitLab отключён')).toBeNull()
+    await waitFor(() => {
+      expect(invalidated).toHaveBeenCalledWith({
+        queryKey: ['gitlabConnections', WORKSPACE],
+      })
+      expect(invalidated).toHaveBeenCalledWith({ queryKey: ['repos'] })
+    })
   })
 })
