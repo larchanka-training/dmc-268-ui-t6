@@ -93,14 +93,16 @@ const CI_LABEL = 'Ожидание CI'
 const VERDICT_LABEL = 'Публикация вердикта'
 const SERVER_500_TEXT = 'Внутренняя ошибка сервера (500). Повторите попытку позже.'
 const BRANCH_FILTER_LABEL = 'Фильтр веток'
-const AUTO_REVIEW_LABEL = 'Автоматическое ревью'
+const AUTO_REVIEW_LABEL = 'Авто-ревью всех PR'
 const SAVED_FOR_LATER_TEXT =
   'Выбор сохранён. Авто-ревью включится, когда доступ к GitHub App восстановится.'
 const SAVED_OFF_TEXT =
-  'Выбор сохранён. Авто-ревью останется выключенным, когда доступ к GitHub App восстановится.'
+  'Выбор сохранён. Когда доступ к GitHub App восстановится, бот будет проверять только PR с лейблом ai-review.'
+const AUTO_REVIEW_ON_TOAST = 'Авто-ревью всех PR включено'
+const AUTO_REVIEW_OFF_TOAST = 'Проверяются только PR с лейблом ai-review'
 // Regular expressions: antd adds an icon named «loading» to the name of a loading button.
-const ENABLE_CHOICE_LABEL = /Включить авто-ревью/
-const KEEP_OFF_CHOICE_LABEL = /Оставить выключенным/
+const ENABLE_CHOICE_LABEL = /Включить авто-ревью всех PR/
+const KEEP_OFF_CHOICE_LABEL = /Только по лейблу ai-review/
 const AUTO_REVIEW_ERROR_TITLE = 'Не удалось изменить автоматическое ревью'
 const ENGLISH_422_MSG = 'String should match pattern'
 const STALE_NOTICE = 'Не удалось обновить настройки. Показаны значения, загруженные ранее.'
@@ -1390,7 +1392,7 @@ describe('RepositorySettingsPage: auto-review', () => {
     fireEvent.change(screen.getByLabelText(LIMIT_LABEL), { target: { value: '5' } })
     fireEvent.click(autoReviewSwitch())
 
-    await screen.findByText('Автоматическое ревью выключено')
+    await screen.findByText(AUTO_REVIEW_OFF_TOAST)
     expect(backend.patches).toEqual([{ id: UI_REPO.id, body: { enabled: false } }])
     expect(autoReviewSwitch().getAttribute('aria-checked')).toBe('false')
     expect(inputValue(LIMIT_LABEL)).toBe('5')
@@ -1451,7 +1453,7 @@ describe('RepositorySettingsPage: auto-review', () => {
     expect(autoReviewSwitch().hasAttribute('disabled')).toBe(true)
     // It is no error and not the usual toast.
     expect(screen.queryByText(AUTO_REVIEW_ERROR_TITLE)).toBeNull()
-    expect(screen.queryByText('Автоматическое ревью включено')).toBeNull()
+    expect(screen.queryByText(AUTO_REVIEW_ON_TOAST)).toBeNull()
     // Still one warning, and the next load agrees with the answer.
     expect(screen.getAllByText(/у GitHub App нет доступа к этому репозиторию/i)).toHaveLength(1)
     expect(backend.repos[0]?.enabled).toBe(false)
@@ -1471,7 +1473,7 @@ describe('RepositorySettingsPage: auto-review', () => {
     ])
     expect(autoReviewSwitch().getAttribute('aria-checked')).toBe('false')
     expect(autoReviewSwitch().hasAttribute('disabled')).toBe(true)
-    expect(screen.queryByText('Автоматическое ревью выключено')).toBeNull()
+    expect(screen.queryByText(AUTO_REVIEW_OFF_TOAST)).toBeNull()
     expect(screen.queryByText(AUTO_REVIEW_ERROR_TITLE)).toBeNull()
   })
 
@@ -1521,7 +1523,7 @@ describe('RepositorySettingsPage: auto-review', () => {
 
     fireEvent.click(autoReviewSwitch())
 
-    await screen.findByText('Автоматическое ревью включено')
+    await screen.findByText(AUTO_REVIEW_ON_TOAST)
     expect(screen.queryByText(SAVED_FOR_LATER_TEXT)).toBeNull()
     expect(autoReviewSwitch().getAttribute('aria-checked')).toBe('true')
   })
@@ -1543,7 +1545,7 @@ describe('RepositorySettingsPage: auto-review', () => {
     const message = await screen.findByText(SAVED_OFF_TEXT)
     expect(message.closest('.ant-message-info')).not.toBeNull()
     expect(backend.patches).toEqual([{ id: UI_REPO.id, body: { enabled: false } }])
-    expect(screen.queryByText('Автоматическое ревью выключено')).toBeNull()
+    expect(screen.queryByText(AUTO_REVIEW_OFF_TOAST)).toBeNull()
     expect(screen.queryByText(SAVED_FOR_LATER_TEXT)).toBeNull()
     expect(screen.queryByText(AUTO_REVIEW_ERROR_TITLE)).toBeNull()
   })
@@ -1579,7 +1581,7 @@ describe('RepositorySettingsPage: auto-review', () => {
       toggle.focus()
 
       fireEvent.click(toggle)
-      await screen.findByText('Автоматическое ревью выключено')
+      await screen.findByText(AUTO_REVIEW_OFF_TOAST)
 
       await waitFor(() => {
         expect(document.activeElement).toBe(toggle)
@@ -1609,7 +1611,7 @@ describe('RepositorySettingsPage: auto-review', () => {
       limit.focus()
 
       release()
-      await screen.findByText('Автоматическое ревью выключено')
+      await screen.findByText(AUTO_REVIEW_OFF_TOAST)
 
       expect(document.activeElement).toBe(limit)
     } finally {

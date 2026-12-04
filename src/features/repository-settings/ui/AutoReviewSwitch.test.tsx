@@ -7,10 +7,15 @@ import { i18n } from '../../../shared/i18n'
 
 import { AutoReviewSwitch, type AutoReviewSwitchProps } from './AutoReviewSwitch'
 
-const SWITCH_LABEL = 'Автоматическое ревью'
+const SWITCH_LABEL = 'Авто-ревью всех PR'
+const OTHER_SWITCH_LABEL = 'Автоматическое ревью'
+const GITHUB_HINT =
+  'Включено: бот проверяет каждый открытый PR сам, лейбл не нужен, и это тратит бюджет модели. Выключено: бот проверяет только PR с лейблом ai-review.'
+const OTHER_HINT =
+  'Включено: бот проверяет каждый открытый pull request сам, и это тратит бюджет модели. Выключено: автоматические проверки не запускаются.'
 // Regular expressions: antd adds an icon named «loading» to the name of a loading button.
-const ENABLE_LABEL = /Включить авто-ревью/
-const KEEP_OFF_LABEL = /Оставить выключенным/
+const ENABLE_LABEL = /Включить авто-ревью всех PR/
+const KEEP_OFF_LABEL = /Только по лейблу ai-review/
 const ERROR_TITLE = 'Не удалось изменить автоматическое ревью'
 const WARNING_TITLE = 'Автоматическое ревью недоступно'
 const WARNING_TEXT =
@@ -80,19 +85,23 @@ afterEach(() => {
 })
 
 describe('AutoReviewSwitch: the hint', () => {
-  it('describes the switch with a short line and exposes the detail on click', async () => {
-    renderSwitch({ installationAvailable: true })
+  it('tells GitHub both modes in one line and does not use an info button', () => {
+    renderSwitch({ installationAvailable: true, provider: 'github' })
 
-    const hint = screen.getByText('Ревью запускается для новых pull request.')
+    const hint = screen.getByText(GITHUB_HINT)
     expect(theSwitch().getAttribute('aria-describedby')).toBe(hint.id)
     expect(hint.id).not.toBe('')
+    expect(screen.queryByRole('button', { name: /подробнее/i })).toBeNull()
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Подробнее об автоматическом ревью' }))
-    expect(
-      await screen.findByText(
-        'Когда включено, ревью запускается автоматически для pull request этого репозитория.',
-      ),
-    ).toBeTruthy()
+  it.each(['gitlab', 'bitbucket'] as const)('does not mention the label for %s', (provider) => {
+    renderSwitch({ installationAvailable: true, provider })
+
+    const hint = screen.getByText(OTHER_HINT)
+    const toggle = screen.getByRole('switch', { name: OTHER_SWITCH_LABEL })
+    expect(toggle.getAttribute('aria-describedby')).toBe(hint.id)
+    expect(screen.queryByText(/ai-review|лейбл/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /подробнее/i })).toBeNull()
   })
 })
 
