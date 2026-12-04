@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { App } from 'antd'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AUTH_ME_QUERY_KEY, MeSchema } from '../../entities/user'
@@ -34,9 +35,11 @@ function buildMe(workspaces: unknown[]) {
 function renderWithClient(client: QueryClient) {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <QueryClientProvider client={client}>
-        <App>{children}</App>
-      </QueryClientProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <App>{children}</App>
+        </QueryClientProvider>
+      </MemoryRouter>
     )
   }
   return render(<WorkspaceSettingsPage />, { wrapper: Wrapper })

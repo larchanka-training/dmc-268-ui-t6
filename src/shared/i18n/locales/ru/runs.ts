@@ -48,7 +48,6 @@ export const runs: Translation<typeof en> = {
     restart: 'Перезапустить',
   },
   errors: {
-    runNotFound: 'Прогон не найден',
     runLoadFailed: 'Не удалось загрузить прогон',
     runLoad: 'Ошибка загрузки прогона',
     diffNotFound: 'Дифф для этого прогона не найден',

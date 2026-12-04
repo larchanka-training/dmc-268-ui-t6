@@ -508,8 +508,8 @@ describe('RepositorySettingsPage', () => {
 
     renderPage(settingsPath(UNKNOWN_ID))
 
-    expect(await screen.findByText('Репозиторий не найден или недоступен')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'К списку репозиториев' }).getAttribute('href')).toBe(
+    expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'К репозиториям' }).getAttribute('href')).toBe(
       '/repositories',
     )
     expect(screen.queryByLabelText(LIMIT_LABEL)).toBeNull()
@@ -735,13 +735,13 @@ describe('RepositorySettingsPage', () => {
       expect(backend.gets).toBe(1)
     })
     expect(container.querySelector('.ant-skeleton')).not.toBeNull()
-    expect(screen.queryByText('Репозиторий не найден или недоступен')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Страница не найдена' })).toBeNull()
     expect(screen.queryByLabelText(LIMIT_LABEL)).toBeNull()
 
     release()
     expect(await screen.findByLabelText(LIMIT_LABEL)).toBeTruthy()
     expect(inputValue(LIMIT_LABEL)).toBe('10')
-    expect(screen.queryByText('Репозиторий не найден или недоступен')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Страница не найдена' })).toBeNull()
     // The rules block has a Skeleton of its own until its status arrives.
     await screen.findByText('Файл найден')
     expect(container.querySelector('.ant-skeleton')).toBeNull()

@@ -1,6 +1,7 @@
 import { Alert, Button, Card, Flex, Skeleton, Typography } from 'antd'
 import type { ParseKeys } from 'i18next'
-import { useRef, type FC, type JSX, type ReactNode } from 'react'
+import type { FC, JSX, ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 
 import { useMe, type WorkspaceRole } from '../../entities/user'
 import { useCurrentWorkspace } from '../../features/workspace'
@@ -136,7 +137,7 @@ function WorkspacePermissionCards({
 
 export const WorkspaceSettingsPage: FC = () => {
   const { t } = useTranslation()
-  const titleRef = useRef<HTMLHeadingElement>(null)
+  const navigate = useNavigate()
   const { current } = useCurrentWorkspace()
   const { data, isPending, isError, isFetching, refetch } = useMe()
 
@@ -172,7 +173,7 @@ export const WorkspaceSettingsPage: FC = () => {
         <WorkspacePermissionCards effectiveRole={effectiveRole} />
         <WorkspaceDangerZone
           onDeleted={() => {
-            titleRef.current?.focus()
+            void navigate('/repositories', { replace: true, state: { focusTitle: true } })
           }}
           workspace={current}
         />
@@ -182,7 +183,7 @@ export const WorkspaceSettingsPage: FC = () => {
 
   return (
     <div className={styles.page}>
-      <PageHeader title={t('settings.workspace.title')} titleRef={titleRef} />
+      <PageHeader title={t('settings.workspace.title')} />
       {content}
     </div>
   )

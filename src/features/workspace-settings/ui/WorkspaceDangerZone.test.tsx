@@ -326,6 +326,8 @@ describe('WorkspaceDangerZone', () => {
     ['500 error', new ApiError(500, 'Internal Server Error', { detail: 'raw internal trace' })],
     ['network error', new Error('raw connection reset message')],
   ])('shows localized deleteFailed without raw message on %s', async (_label, err) => {
+    queryClient.setQueryData(['repositories'], [{ id: 'keep' }])
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     setMockTransport(() => {
       throw err
     })
@@ -335,6 +337,8 @@ describe('WorkspaceDangerZone', () => {
 
     expect(await screen.findByText('Не удалось удалить воркспейс')).toBeTruthy()
     expect(screen.queryByText(/raw internal trace|raw connection reset/i)).toBeNull()
+    expect(queryClient.getQueryData(['repositories'])).toEqual([{ id: 'keep' }])
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: AUTH_ME_QUERY_KEY })
   })
 
   it('matches workspace name containing spaces and dashes', async () => {
@@ -458,5 +462,42 @@ describe('WorkspaceDangerZone', () => {
     const input = await screen.findByPlaceholderText('acme-corp')
     expect((input as HTMLInputElement).value).toBe('')
     expect(screen.queryByText('Не удалось удалить воркспейс')).toBeNull()
+  })
+
+  it('clears cached workspace queries on successful deletion while invalidating AUTH_ME_QUERY_KEY', async () => {
+    setMockTransport(() => null)
+    queryClient.setQueryData(['repositories'], [{ id: 'repo-1' }])
+    queryClient.setQueryData(['runs', 'list'], { items: [] })
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+
+    renderWithProviders(<WorkspaceDangerZone workspace={OWNER_WORKSPACE} />)
+    await openAndConfirm('acme-corp')
+
+    await screen.findByText('Воркспейс успешно удален')
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: AUTH_ME_QUERY_KEY })
+      expect(queryClient.getQueryData(['repositories'])).toBeUndefined()
+      expect(queryClient.getQueryData(['runs', 'list'])).toBeUndefined()
+    })
+  })
+
+  it('treats 404 on DELETE like completed deletion: resets cache, refreshes AUTH_ME_QUERY_KEY, closes dialog and calls onDeleted', async () => {
+    setMockTransport(() => {
+      throw new ApiError(404, 'Not Found', { detail: 'workspace_not_found' })
+    })
+    queryClient.setQueryData(['repositories'], [{ id: 'repo-1' }])
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const onDeleted = vi.fn()
+
+    renderWithProviders(<WorkspaceDangerZone onDeleted={onDeleted} workspace={OWNER_WORKSPACE} />)
+    await openAndConfirm('acme-corp')
+
+    await screen.findByText('Воркспейс успешно удален')
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: AUTH_ME_QUERY_KEY })
+      expect(queryClient.getQueryData(['repositories'])).toBeUndefined()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(onDeleted).toHaveBeenCalledTimes(1)
+    })
   })
 })

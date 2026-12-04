@@ -4,7 +4,6 @@ export const settings = {
   breadcrumb: 'Settings',
   history: 'Review history',
   backToList: 'Back to repositories',
-  notFound: 'The repository was not found or is unavailable',
   badLink: 'Invalid repository link',
   loadFailed: 'Could not load the repository',
   staleNotice: 'Could not refresh the settings. The values loaded earlier are shown.',

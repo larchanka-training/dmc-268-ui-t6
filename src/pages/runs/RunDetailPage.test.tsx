@@ -303,7 +303,8 @@ describe('RunDetailPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('run-detail-run-error')).toBeTruthy()
     })
-    expect(screen.getByText('Прогон не найден')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'К репозиториям' })).toBeTruthy()
   })
 
   it('shows the Critical severity badge inside the finding card', async () => {
