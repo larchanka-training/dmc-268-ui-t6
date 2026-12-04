@@ -13,14 +13,17 @@ describe('navigation icons', () => {
     ['IconAudit', IconAudit],
     ['IconAnalytics', IconAnalytics],
     ['IconPlayground', IconPlayground],
-  ] as const)('%s is a 16×16 stroke icon with no color of its own', (_name, Icon) => {
-    const { container } = render(<Icon />)
-    const svg = container.querySelector('svg')
-    expect(svg?.getAttribute('width')).toBe('16')
-    expect(svg?.getAttribute('height')).toBe('16')
-    expect(svg?.getAttribute('stroke')).toBe('currentColor')
-    expect(svg?.getAttribute('fill')).toBe('none')
-  })
+  ] as const)(
+    '%s is a stroke icon that takes its size from the parent, with no color of its own',
+    (_name, Icon) => {
+      const { container } = render(<Icon />)
+      const svg = container.querySelector('svg')
+      expect(svg?.getAttribute('width')).toBe('1em')
+      expect(svg?.getAttribute('height')).toBe('1em')
+      expect(svg?.getAttribute('stroke')).toBe('currentColor')
+      expect(svg?.getAttribute('fill')).toBe('none')
+    },
+  )
 
   it('does not redraw IconRuns', () => {
     const { container } = render(<IconRuns />)
