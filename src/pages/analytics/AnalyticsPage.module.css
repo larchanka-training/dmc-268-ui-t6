@@ -37,3 +37,8 @@
   display: grid;
   gap: 16px;
 }
+
+/* Two classes, so this layout margin wins over `BlockHeading`'s own `margin: 0`. */
+.daily .blockHeading {
+  margin: 0 0 8px;
+}

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { Workspace } from '../../../entities/user'
 import { REPOSITORIES_QUERY_KEY } from '../../../entities/repository'
 import { useTranslation } from '../../../shared/i18n'
+import { BlockHeading } from '../../../shared/ui'
 import { safeHttpUrl } from '../../../shared/lib/safeHttpUrl'
 import {
   BITBUCKET_CONNECTIONS_QUERY_KEY,
@@ -24,7 +25,7 @@ import {
 } from '../model/schemas'
 import styles from './BitbucketConnectionsPanel.module.css'
 
-const { Text, Title } = Typography
+const { Text } = Typography
 
 export interface BitbucketConnectionsPanelProps {
   workspaces: Workspace[]
@@ -434,8 +435,10 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
   }
 
   return (
-    <section aria-label={t('bitbucket.panel.ariaLabel')}>
-      <Title level={3}>Bitbucket Cloud</Title>
+    <section aria-label={t('bitbucket.panel.ariaLabel')} className={styles.panel}>
+      <BlockHeading className={styles.blockHeading} level={3}>
+        Bitbucket Cloud
+      </BlockHeading>
       <Text>{t('bitbucket.panel.intro')}</Text>
       <div className={styles.workspaceSelect}>
         <Select
