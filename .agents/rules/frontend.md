@@ -80,11 +80,8 @@ No path aliases. Import another slice through its `index.ts` by relative path;
 never deep-import its internals.
 
 Exception: the dashboard mockups in `docs-site/components/dashboard/` import slice internals of
-`src/` (CSS Modules in `ui/`, `widgets/diff-viewer/lib/*`) by relative path, so the docs pictures
-use the app's own styles. They are outside FSD and only feed `pnpm --dir docs-site shots`. A
-rename in those files breaks `pnpm --dir docs-site check-types`/`build`, but a renamed CSS
-Module class does not: after changing such a file, take the docs pictures again
-(`docs-site/README.md`).
+`src/` (CSS Modules, components and `lib/*` of the app slices, and their `model/schemas` types)
+by relative path, so the docs pictures use the app's own components and styles. They are outside FSD and only feed `pnpm --dir docs-site shots`. A rename in those files breaks `pnpm --dir docs-site check-types`/`build`, but a renamed CSS Module class does not: after changing such a file, take the docs pictures again (`docs-site/README.md`).
 
 ## 3a. Design system
 

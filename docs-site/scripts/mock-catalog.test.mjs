@@ -129,3 +129,31 @@ test('docs nginx keeps /docs/mockups/ prefix without ^~ (config guard)', () => {
   assert.match(nginx, /location\s+\/docs\/mockups\/\s*\{/)
   assert.match(nginx, /location\s+~\s+\^\/docs\/\(\.\+\)\/\$\s*\{\s*return\s+308\s+\/docs\/\$1;/s)
 })
+
+test('shared workspace dependencies use pnpm-workspace catalog:', () => {
+  const workspaceYaml = readFileSync(path.join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8').replace(
+    /\r\n/g,
+    '\n',
+  )
+  const block = workspaceYaml.match(/^catalog:\n((?: {2}.*(?:\n|$))+)/m)?.[1] ?? ''
+  const catalog = [...block.matchAll(/^ {2}'?([^':\s]+)'?:/gm)].map((match) => match[1])
+  for (const pkg of [
+    'react',
+    'react-dom',
+    '@types/react',
+    '@types/react-dom',
+    'antd',
+    '@ant-design/icons',
+  ]) {
+    assert.ok(catalog.includes(pkg), `${pkg} must be defined in pnpm-workspace.yaml catalog:`)
+  }
+  for (const rel of ['package.json', 'landing/package.json', 'docs-site/package.json']) {
+    const json = JSON.parse(readFileSync(path.join(REPO_ROOT, rel), 'utf8'))
+    for (const pkg of catalog) {
+      const version = json.dependencies?.[pkg] ?? json.devDependencies?.[pkg]
+      if (version !== undefined) {
+        assert.equal(version, 'catalog:', `${rel} must reference catalog: for ${pkg}`)
+      }
+    }
+  }
+})

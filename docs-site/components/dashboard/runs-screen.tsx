@@ -3,33 +3,21 @@
 /* The runs list, after src/pages/runs/RunsPage.tsx. */
 import { Button, Flex, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
+import { isActive, statusTone } from '../../../src/entities/run/lib/status'
+import type { RunStatus } from '../../../src/entities/run/model/schemas'
 import { VCS_PROVIDER_LABEL, type VcsProvider } from '../../../src/shared/model/provider'
-import { DataTable, PageHeader, Tag, type TagProps } from '../../../src/shared/ui'
+import { DataTable, PageHeader, Tag } from '../../../src/shared/ui'
 import styles from '../../../src/pages/runs/RunsPage.module.css'
 import { AppShell } from './app-shell'
 
 const { Text } = Typography
-
-type Status = 'queued' | 'running' | 'publishing' | 'succeeded' | 'failed' | 'cancelled' | 'skipped'
-
-// Same as statusTone in src/entities/run/lib/status.ts.
-const TONE: Record<Status, NonNullable<TagProps['tone']>> = {
-  queued: 'neutral',
-  running: 'info',
-  publishing: 'info',
-  succeeded: 'success',
-  failed: 'danger',
-  cancelled: 'warning',
-  skipped: 'neutral',
-}
-const ACTIVE = new Set<Status>(['queued', 'running', 'publishing'])
 
 interface Row {
   id: number
   title: string
   repo: string
   provider: VcsProvider
-  status: Status
+  status: RunStatus
   summaryOnly?: boolean
 }
 
@@ -131,10 +119,10 @@ export function RunsScreen() {
             key: 'status',
             render: (_, run) => (
               <Flex gap={8} wrap>
-                <Tag pulse={ACTIVE.has(run.status)} tone={TONE[run.status]}>
+                <Tag pulse={isActive(run.status)} tone={statusTone(run.status)}>
                   {run.status}
                 </Tag>
-                {ACTIVE.has(run.status) ? <Tag variant="outline">in progress</Tag> : null}
+                {isActive(run.status) ? <Tag variant="outline">in progress</Tag> : null}
                 {run.summaryOnly ? <Tag variant="outline">summary-only</Tag> : null}
               </Flex>
             ),
