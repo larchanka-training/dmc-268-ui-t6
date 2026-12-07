@@ -6,6 +6,7 @@ import { useRepositories } from '../../entities/repository'
 import { useAnalyticsFilterParams } from '../../features/analytics-filter'
 import { formatDuration, formatNumber, formatUsd, useTranslation } from '../../shared/i18n'
 import {
+  BlockHeading,
   cx,
   DataTable,
   ErrorBoundary,
@@ -218,46 +219,50 @@ export function AnalyticsPage(): JSX.Element {
               <DurationByDay label={t('analytics.durationByDay')} series={summary.series} />
             </ErrorBoundary>
           </div>
-          <h2 id="analytics-daily-numbers">{t('analytics.dailyNumbers')}</h2>
-          <DataTable
-            aria-labelledby="analytics-daily-numbers"
-            columns={[
-              { title: t('analytics.day'), dataIndex: 'day', key: 'day' },
-              {
-                title: t('analytics.categorySecurity'),
-                dataIndex: 'security',
-                key: 'security',
-              },
-              { title: t('analytics.categoryBug'), dataIndex: 'bug', key: 'bug' },
-              {
-                title: t('analytics.categoryPerformance'),
-                dataIndex: 'performance',
-                key: 'performance',
-              },
-              { title: t('analytics.categoryStyle'), dataIndex: 'style', key: 'style' },
-              {
-                title: t('analytics.durationSeconds'),
-                dataIndex: 'duration',
-                key: 'duration',
-              },
-              { title: t('analytics.cost'), dataIndex: 'cost', key: 'cost' },
-            ]}
-            dataSource={summary.series.map((point) => ({
-              key: point.day,
-              day: point.day,
-              security: point.findingsByCategory.security,
-              bug: point.findingsByCategory.correctness,
-              performance: point.findingsByCategory.performance,
-              style: point.findingsByCategory.readability,
-              duration:
-                point.averageDurationSeconds === 0
-                  ? '—'
-                  : formatDuration(point.averageDurationSeconds * 1000),
-              cost: formatUsd(point.costUsd),
-            }))}
-            pagination={false}
-            rowKey="key"
-          />
+          <div className={styles.daily}>
+            <BlockHeading className={styles.blockHeading} id="analytics-daily-numbers" level={2}>
+              {t('analytics.dailyNumbers')}
+            </BlockHeading>
+            <DataTable
+              aria-labelledby="analytics-daily-numbers"
+              columns={[
+                { title: t('analytics.day'), dataIndex: 'day', key: 'day' },
+                {
+                  title: t('analytics.categorySecurity'),
+                  dataIndex: 'security',
+                  key: 'security',
+                },
+                { title: t('analytics.categoryBug'), dataIndex: 'bug', key: 'bug' },
+                {
+                  title: t('analytics.categoryPerformance'),
+                  dataIndex: 'performance',
+                  key: 'performance',
+                },
+                { title: t('analytics.categoryStyle'), dataIndex: 'style', key: 'style' },
+                {
+                  title: t('analytics.durationSeconds'),
+                  dataIndex: 'duration',
+                  key: 'duration',
+                },
+                { title: t('analytics.cost'), dataIndex: 'cost', key: 'cost' },
+              ]}
+              dataSource={summary.series.map((point) => ({
+                key: point.day,
+                day: point.day,
+                security: point.findingsByCategory.security,
+                bug: point.findingsByCategory.correctness,
+                performance: point.findingsByCategory.performance,
+                style: point.findingsByCategory.readability,
+                duration:
+                  point.averageDurationSeconds === 0
+                    ? '—'
+                    : formatDuration(point.averageDurationSeconds * 1000),
+                cost: formatUsd(point.costUsd),
+              }))}
+              pagination={false}
+              rowKey="key"
+            />
+          </div>
         </>
       ) : null}
 

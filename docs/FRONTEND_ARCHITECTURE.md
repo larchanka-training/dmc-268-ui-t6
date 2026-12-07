@@ -1417,8 +1417,8 @@ sequenceDiagram
 **Ф-20.** Вид всех экранов задаёт дизайн-система Flat Console в `src/shared/ui`: тема antd
 (`theme/buildTheme.ts`), CSS-токены (`styles/tokens.css`), правки поверх antd (`styles/antd.css`)
 и свои компоненты
-(`Tag`, `Segmented`, `Spinner`, `PageLoader`, `PageHeader`, `DataTable`, `NavMenu`, `RowButton`,
-`TraceTree`, `ProgressSteps`, `CodeBlock`, `FilePath`, `Logo`). Всё включается одним
+(`Tag`, `Segmented`, `Spinner`, `PageLoader`, `PageHeader`, `BlockHeading`, `DataTable`, `NavMenu`,
+`RowButton`, `TraceTree`, `ProgressSteps`, `CodeBlock`, `FilePath`, `Logo`). Всё включается одним
 `DesignSystemProvider`. `Segmented` экраны берут из `src/shared/ui`, а не из antd: обёртка даёт
 один Tab-стоп и требует `aria-label`.
 Числа, правила и чеклист для нового компонента antd: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).

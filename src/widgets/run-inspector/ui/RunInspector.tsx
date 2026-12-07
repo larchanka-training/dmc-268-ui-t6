@@ -9,6 +9,7 @@ import type {
   Verdict,
 } from '../../../entities/run'
 import { useTranslation } from '../../../shared/i18n'
+import { BlockHeading } from '../../../shared/ui'
 import { ActionTree } from './ActionTree'
 import { RunHeader } from './RunHeader'
 import styles from './RunInspector.module.css'
@@ -70,7 +71,9 @@ export function RunInspector(props: RunInspectorProps): JSX.Element {
       {headerExtra}
       <div className={styles.columns}>
         <section aria-label={t('runs.detail.session')} className={styles.trace}>
-          <h2 className={styles.label}>{t('runs.detail.session')}</h2>
+          <BlockHeading className={styles.label} level={2}>
+            {t('runs.detail.session')}
+          </BlockHeading>
           {actionsLoading ? <Spin /> : <ActionTree actions={actions} runId={run.id} />}
         </section>
         {children}
