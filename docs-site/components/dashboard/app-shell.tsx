@@ -5,9 +5,8 @@
  * the layout CSS of src/widgets/app-layout. Only the text is English. Used by /mockups/* only.
  */
 import type { ReactNode } from 'react'
-import { Button, Layout } from 'antd'
+import { Avatar, Button, Layout } from 'antd'
 import { UpOutlined, UserOutlined } from '@ant-design/icons'
-import { Avatar } from 'antd'
 import {
   IconRepositories,
   IconRuns,

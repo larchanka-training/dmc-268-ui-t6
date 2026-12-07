@@ -99,12 +99,7 @@ export function ScreenImage({ name, alt, caption, note, centerCaption = false }:
           </button>
           <dialog
             aria-label={alt}
-            className="fixed inset-0 m-0 h-dvh w-dvw max-h-none max-w-none border-0 bg-[#090d18]/95 p-0 text-fd-foreground backdrop:bg-transparent"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) {
-                dialogRef.current?.close()
-              }
-            }}
+            className="fixed inset-0 m-0 h-dvh w-dvw max-h-none max-w-none border-0 bg-[#090d18]/95 p-0 text-fd-foreground"
             ref={dialogRef}
           >
             <div className="flex h-dvh w-dvw flex-col">

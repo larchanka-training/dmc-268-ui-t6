@@ -2,7 +2,7 @@
 
 /*
  * A finished run, after src/pages/runs/RunDetailPage.tsx, src/widgets/run-inspector and
- * src/widgets/diff-viewer. The diff is rendered with react-diff-view and the app's diff styles.
+ * src/widgets/diff-viewer. The diff is rendered with DiffViewer from src/widgets/diff-viewer.
  */
 import type { ReactNode } from 'react'
 import { Breadcrumb, Button, Card, Collapse, Flex, Form, Input, Select, Typography } from 'antd'

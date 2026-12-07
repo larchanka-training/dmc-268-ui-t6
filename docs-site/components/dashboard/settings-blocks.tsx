@@ -55,7 +55,7 @@ const MOCK_RULES_STATUS: RulesStatus = {
   branch: 'main',
   path: '.review/rules.md',
   sha: '3fa1c0d000000000000000000000000000000000',
-  checkedAt: '2026-10-20T09:00:00Z',
+  checkedAt: '2026-10-20T12:00:00Z',
   text: RULES,
   ignoreMasks: ['dist/**', '**/*.snap', 'pnpm-lock.yaml'],
   diagnostics: [],
@@ -85,7 +85,7 @@ export function RagBlock() {
       ragIndex={{
         status: 'ready',
         indexedCommitSha: '4f1c2e9000000000000000000000000000000000',
-        indexedAt: '2026-10-20T08:40:00Z',
+        indexedAt: '2026-10-20T11:40:00Z',
         fileCount: 42,
         symbolCount: 310,
         lastErrorCode: null,
