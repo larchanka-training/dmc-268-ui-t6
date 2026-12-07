@@ -212,7 +212,9 @@ export function Features() {
             <ReviewsVisual />
             <h3 className={styles.title}>AI-powered reviews</h3>
             <p className={styles.text}>
-              Automatic reviews with inline comments, severity levels and suggested fixes.
+              With auto-review on, every open pull request is reviewed. With it off, only pull
+              requests labeled ai-review are reviewed. Inline comments, severity levels and
+              suggested fixes.
             </p>
           </Card>
           <Card delay={80}>

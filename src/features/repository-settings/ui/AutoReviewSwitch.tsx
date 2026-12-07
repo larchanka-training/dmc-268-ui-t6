@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom'
 import { VCS_ACCESS_NAME, type VcsProvider } from '../../../shared/model/provider'
 
 import { useTranslation } from '../../../shared/i18n'
-import { InfoHint } from '../../../shared/ui'
 import { enableAutoReviewLabel, keepAutoReviewOffLabel } from '../lib/autoReviewChoice'
 import styles from './AutoReviewSwitch.module.css'
 
@@ -133,17 +132,20 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
           ref={switchRef}
         />
         <Text id={labelId} strong>
-          {t('settings.autoReview.title')}
+          {t(
+            provider === 'github'
+              ? 'settings.autoReview.titleGithub'
+              : 'settings.autoReview.titleOther',
+          )}
         </Text>
       </Flex>
-      <Flex align="center" gap={4}>
-        <Text id={hintId} type="secondary">
-          {t('settings.autoReview.shortHint')}
-        </Text>
-        <InfoHint label={t('settings.autoReview.infoLabel')}>
-          {t('settings.autoReview.hint')}
-        </InfoHint>
-      </Flex>
+      <Text id={hintId} type="secondary">
+        {t(
+          provider === 'github'
+            ? 'settings.autoReview.hintGithub'
+            : 'settings.autoReview.hintOther',
+        )}
+      </Text>
 
       {!installationAvailable ? (
         <Alert
@@ -165,7 +167,7 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
                   ref={trackEnable}
                   size="small"
                 >
-                  {enableAutoReviewLabel()}
+                  {enableAutoReviewLabel(provider)}
                 </Button>
                 <Button
                   disabled={pending !== null}
@@ -174,7 +176,7 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
                   ref={trackKeepOff}
                   size="small"
                 >
-                  {keepAutoReviewOffLabel()}
+                  {keepAutoReviewOffLabel(provider)}
                 </Button>
               </Flex>
             </Flex>

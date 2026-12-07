@@ -43,14 +43,12 @@ export function AutoReviewBlock() {
     <section className={autoStyles.root}>
       <Flex align="center" gap={8}>
         <Switch checked />
-        <Text strong>Automatic review</Text>
+        <Text strong>Auto-review all pull requests</Text>
       </Flex>
-      <Flex align="center" gap={4}>
-        <Text type="secondary">Reviews start for new pull requests.</Text>
-        <InfoHint label="More about automatic review">
-          When on, reviews run automatically for pull requests in this repository.
-        </InfoHint>
-      </Flex>
+      <Text type="secondary">
+        On: the bot reviews every open pull request by itself, with no label, and that spends the
+        model budget. Off: it reviews only pull requests with the ai-review label.
+      </Text>
     </section>
   )
 }

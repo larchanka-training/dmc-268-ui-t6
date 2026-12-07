@@ -33,18 +33,20 @@ appear.
 </Step>
 <Step>
 
-### Check repository settings
+### Check the auto-review switch
 
-Open the connected repository's settings. Check that **Automatic review** is on and the branch
-settings cover the pull request you want reviewed.
+Open the connected repository's settings. **Auto-review all pull requests** on means every open
+pull request is reviewed and the label is not needed. Off means only pull requests with the
+`ai-review` label are reviewed. Check that the branch settings cover the pull request you want
+reviewed.
 
 </Step>
 <Step>
 
-### Add the label
+### Open a pull request
 
-Open a pull request in that repository and add the label `ai-review`. Today the label is required
-even when **Automatic review** is on. On GitHub, adding labels needs triage access or higher.
+If the switch is on, open a pull request. If it is off, also add the label `ai-review`. On GitHub,
+adding labels needs triage access or higher.
 
 </Step>
 <Step>
@@ -52,7 +54,7 @@ even when **Automatic review** is on. On GitHub, adding labels needs triage acce
 ### Get the review
 
 Once CI passes, the Reviewer bot posts its review. If the repository has no CI, it starts about
-two minutes after the label or the latest push, whichever is later. Follow the run in
+two minutes after the pull request becomes eligible or the latest push, whichever is later. Follow the run in
 <AppLink path="/runs">**Runs**</AppLink>, then open a successful run to read the verdict and findings.
 
 </Step>

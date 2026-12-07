@@ -4,8 +4,6 @@ description: The dashboard, repository settings and the code index.
 icon: Settings2
 ---
 
-import { StatusBadge } from '@/components/status-badge'
-
 ## Dashboard
 
 <AppLink path="/runs">**Runs**</AppLink> lists every reviewed pull request with its [status](/how-it-works#details). Click a
@@ -100,9 +98,11 @@ the **Workspace settings** page will open in a read-only mode. The mode covers t
 In the dashboard, open <AppLink path="/repositories">**Repositories**</AppLink> and click the gear next to a repository. Review rules
 live in `.review/rules.md` in the repository itself, see [Rules file](/rules-file).
 
-**Automatic review** turns reviews on or off for the repository. Today a pull request still needs
-the `ai-review` label. <StatusBadge /> Soon: on reviews every pull request automatically, off
-reviews only pull requests with the label.
+**Auto-review all pull requests** is the GitHub switch. On: every open pull request is reviewed,
+and the label is not needed. Off: only pull requests with the `ai-review` label are reviewed.
+There is no separate “reviews are off” state. GitLab and Bitbucket do not use the label: the
+switch there turns automatic reviews on or off. The line under the switch says which mode is
+which. It has no info icon.
 
 <AutoReviewSnippet />
 
