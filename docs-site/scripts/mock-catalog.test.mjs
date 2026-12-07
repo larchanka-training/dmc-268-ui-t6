@@ -129,3 +129,35 @@ test('docs nginx keeps /docs/mockups/ prefix without ^~ (config guard)', () => {
   assert.match(nginx, /location\s+\/docs\/mockups\/\s*\{/)
   assert.match(nginx, /location\s+~\s+\^\/docs\/\(\.\+\)\/\$\s*\{\s*return\s+308\s+\/docs\/\$1;/s)
 })
+
+test('shared workspace dependencies use pnpm-workspace catalog:', () => {
+  const workspaceYaml = readFileSync(path.join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8')
+  const catalogSection = workspaceYaml.split('catalog:')[1] ?? ''
+  const sharedPkgs = [
+    ['react', ['package.json', 'landing/package.json', 'docs-site/package.json']],
+    ['react-dom', ['package.json', 'landing/package.json', 'docs-site/package.json']],
+    ['@types/react', ['package.json', 'landing/package.json', 'docs-site/package.json']],
+    ['@types/react-dom', ['package.json', 'landing/package.json', 'docs-site/package.json']],
+    [
+      '@fontsource-variable/inter',
+      ['package.json', 'landing/package.json', 'docs-site/package.json'],
+    ],
+    [
+      '@fontsource-variable/jetbrains-mono',
+      ['package.json', 'landing/package.json', 'docs-site/package.json'],
+    ],
+    ['antd', ['package.json', 'docs-site/package.json']],
+    ['@ant-design/icons', ['package.json', 'docs-site/package.json']],
+  ]
+  for (const [pkg, manifests] of sharedPkgs) {
+    assert.ok(
+      catalogSection.includes(pkg),
+      `${pkg} must be defined in pnpm-workspace.yaml catalog:`,
+    )
+    for (const rel of manifests) {
+      const json = JSON.parse(readFileSync(path.join(REPO_ROOT, rel), 'utf8'))
+      const version = json.dependencies?.[pkg] ?? json.devDependencies?.[pkg]
+      assert.equal(version, 'catalog:', `${rel} must reference catalog: for ${pkg}`)
+    }
+  }
+})

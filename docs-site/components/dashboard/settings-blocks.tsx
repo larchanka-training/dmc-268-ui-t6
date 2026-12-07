@@ -1,14 +1,16 @@
 'use client'
 
 /*
- * Blocks of the repository settings page, after src/pages/repositories/RepositorySettingsPage.tsx
- * and its features. Each block is a snippet of its own on /mockups/settings-*.
+ * Blocks of the repository settings page, composed directly from src/features/repository-settings
+ * and src/widgets/repository-rules with static props. Each block renders on /mockups/settings-*.
  */
-import { Flex, Form, Input, InputNumber, Radio, Select, Switch, Typography } from 'antd'
-import { BranchesOutlined } from '@ant-design/icons'
-import { CodeBlock, InfoHint, Tag } from '../../../src/shared/ui'
-import autoStyles from '../../../src/features/repository-settings/ui/AutoReviewSwitch.module.css'
-import ragStyles from '../../../src/features/repository-settings/ui/RagSection.module.css'
+import { Form, Input, InputNumber, Radio, Select, Typography } from 'antd'
+import type { RulesStatus } from '../../../src/entities/repository'
+import { AutoReviewSwitch } from '../../../src/features/repository-settings/ui/AutoReviewSwitch'
+import { RagSection } from '../../../src/features/repository-settings/ui/RagSection'
+import { SEVERITY_THRESHOLD_OPTIONS } from '../../../src/features/repository-settings/lib/severityThreshold'
+import { RulesStatusDetails } from '../../../src/widgets/repository-rules/ui/RulesStatusDetails'
+import { cx } from '../../../src/shared/ui'
 import formStyles from '../../../src/features/repository-settings/ui/RepositorySettingsForm.module.css'
 import rulesStyles from '../../../src/widgets/repository-rules/ui/RulesStatusPanel.module.css'
 import blockStyles from './settings-blocks.module.css'
@@ -27,55 +29,68 @@ dist/**
 **/*.snap
 pnpm-lock.yaml
 \`\`\``
-const IGNORED = ['dist/**', '**/*.snap', 'pnpm-lock.yaml']
 
-const THRESHOLDS = [
-  { value: 'all', label: 'All', levels: 'critical, high, medium, low, info' },
-  { value: 'warning', label: 'Warn & Crit', levels: 'critical, high, medium, low' },
-  { value: 'critical', label: 'Only Critical', levels: 'critical, high' },
-]
+const THRESHOLD_LABELS: Record<'all' | 'warning' | 'critical', string> = {
+  all: 'All',
+  warning: 'Warn & Crit',
+  critical: 'Only Critical',
+}
 
 /** The last item of a snippet keeps no bottom margin, so the frame ends at the content. */
 const LAST = { marginBottom: 0 }
 
+async function noopAsync(): Promise<void> {
+  return Promise.resolve()
+}
+function noop(): void {
+  return undefined
+}
+function noopDescribe(): string {
+  return ''
+}
+const RETRY_REF = { current: null }
+
+const MOCK_RULES_STATUS: RulesStatus = {
+  status: 'present',
+  branch: 'main',
+  path: '.review/rules.md',
+  sha: '3fa1c0d000000000000000000000000000000000',
+  checkedAt: '2026-10-20T09:00:00Z',
+  text: RULES,
+  ignoreMasks: ['dist/**', '**/*.snap', 'pnpm-lock.yaml'],
+  diagnostics: [],
+}
+
 export function AutoReviewBlock() {
   return (
-    <section className={autoStyles.root}>
-      <Flex align="center" gap={8}>
-        <Switch checked />
-        <Text strong>Automatic review</Text>
-      </Flex>
-      <Flex align="center" gap={4}>
-        <Text type="secondary">Reviews start for new pull requests.</Text>
-        <InfoHint label="More about automatic review">
-          When on, reviews run automatically for pull requests in this repository.
-        </InfoHint>
-      </Flex>
-    </section>
+    <AutoReviewSwitch
+      describeError={noopDescribe}
+      enabled
+      installationAvailable
+      onChange={noopAsync}
+      provider="github"
+    />
   )
 }
 
 export function RagBlock() {
   return (
-    <section className={ragStyles.root}>
-      <Flex align="center" gap={8}>
-        <Switch checked />
-        <Text strong>RAG</Text>
-      </Flex>
-      <Flex align="center" gap={4}>
-        <Text type="secondary">Uses links between files; reviews may cost more.</Text>
-        <InfoHint label="More about RAG">
-          Takes the links between the repository files into account, which makes the review more
-          precise. May increase the cost. Only the code structure is stored, not its text.
-        </InfoHint>
-      </Flex>
-      <Flex align="center" className={ragStyles.status} gap={8} wrap>
-        <Text type="secondary">Index status:</Text>
-        <Tag tone="success">Ready</Tag>
-        <code className={ragStyles.sha}>4f1c2e9</code>
-        <Text type="secondary">updated 2026-10-20 11:40:00</Text>
-      </Flex>
-    </section>
+    <RagSection
+      describeError={noopDescribe}
+      installationAvailable
+      onChange={noopAsync}
+      polling="idle"
+      provider="github"
+      ragEnabled
+      ragIndex={{
+        status: 'ready',
+        indexedCommitSha: '4f1c2e9000000000000000000000000000000000',
+        indexedAt: '2026-10-20T08:40:00Z',
+        fileCount: 42,
+        symbolCount: 310,
+        lastErrorCode: null,
+      }}
+    />
   )
 }
 
@@ -124,9 +139,10 @@ export function BranchesSeverityBlock() {
         style={LAST}
       >
         <Radio.Group orientation="vertical">
-          {THRESHOLDS.map((option) => (
+          {SEVERITY_THRESHOLD_OPTIONS.map((option) => (
             <Radio key={option.value} value={option.value}>
-              {option.label} <Text type="secondary">{`— ${option.levels}`}</Text>
+              {THRESHOLD_LABELS[option.value]}{' '}
+              <Text type="secondary">{`— ${option.levels.join(', ')}`}</Text>
             </Radio>
           ))}
         </Radio.Group>
@@ -137,35 +153,15 @@ export function BranchesSeverityBlock() {
 
 export function RulesBlock() {
   return (
-    <section className={rulesStyles.root}>
+    <section className={cx(rulesStyles.root, blockStyles.wrap)}>
       <h2 className={rulesStyles.label}>Review rules</h2>
-      <Flex gap={12} vertical>
-        <Flex align="center" className={rulesStyles.meta} gap={8} wrap>
-          <Tag tone="success">File found</Tag>
-          <code>.review/rules.md</code>
-          <Tag icon={<BranchesOutlined />} variant="outline">
-            main
-          </Tag>
-          <code className={rulesStyles.sha}>3fa1c0d</code>
-          <Text type="secondary">Checked: 2026-10-20 12:00:00</Text>
-        </Flex>
-        <div>
-          <h3 className={rulesStyles.sublabel}>File text</h3>
-          <div className={rulesStyles.scroll}>
-            <CodeBlock className={blockStyles.wrap}>{RULES}</CodeBlock>
-          </div>
-        </div>
-        <div>
-          <h3 className={rulesStyles.sublabel}>Ignored paths</h3>
-          <ul className={rulesStyles.list}>
-            {IGNORED.map((mask) => (
-              <li key={mask}>
-                <code>{mask}</code>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Flex>
+      <RulesStatusDetails
+        onRetry={noop}
+        provider="github"
+        retrying={false}
+        retryRef={RETRY_REF}
+        status={MOCK_RULES_STATUS}
+      />
     </section>
   )
 }
