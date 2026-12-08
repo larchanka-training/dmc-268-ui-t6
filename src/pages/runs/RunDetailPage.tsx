@@ -169,6 +169,7 @@ const RunDetailPageContent: FC<{ runId: string }> = ({ runId }) => {
               budgetFiles={diffFiles}
               comments={comments}
               commentsPending={commentsPending}
+              dataPurged={run.dataPurged}
               files={displayFiles}
               filters={filters}
               filtersNavigationKey={navigationKey}
@@ -179,7 +180,7 @@ const RunDetailPageContent: FC<{ runId: string }> = ({ runId }) => {
               onFiltersChange={setFilters}
               onFiltersQueryChange={setQuery}
               onFiltersReset={resetFilters}
-              onLoadMore={run.summaryOnly ? undefined : handleLoadMore}
+              onLoadMore={run.summaryOnly || run.dataPurged ? undefined : handleLoadMore}
               summaryOnly={run.summaryOnly}
             />
           )}
