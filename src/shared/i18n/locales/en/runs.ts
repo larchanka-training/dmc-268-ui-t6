@@ -97,6 +97,9 @@ export const runs = {
     outside: 'Findings outside the diff',
     summaryOnlyTitle: 'No line-by-line review',
     summaryOnlyBody: 'Only the file list is shown, and there is no line-by-line review.',
+    purgedTitle: 'Diff deleted as outdated',
+    purgedBody:
+      'The run is past its retention period, so its diff text was deleted. The verdict, severity counts and findings remain.',
     rule: 'rule: {{name}}',
     showMore_one: 'Show {{count}} more line',
     showMore_other: 'Show {{count}} more lines',
