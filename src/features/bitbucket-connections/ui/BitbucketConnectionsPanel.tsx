@@ -1,5 +1,5 @@
-import { Alert, App, Button, Flex, Input, Select, Typography, type InputRef } from 'antd'
-import { useLayoutEffect, useMemo, useRef, useState, type FC } from 'react'
+import { Alert, App, Button, Flex, Form, Input, Select, Typography, type InputRef } from 'antd'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FC } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import type { Workspace } from '../../../entities/user'
@@ -41,6 +41,7 @@ interface WebhookSetupEntry {
 
 export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ workspaces }) => {
   const { t } = useTranslation()
+  const workspaceSelectId = useId()
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const [workspaceId, setWorkspaceId] = useState<string | null>(null)
@@ -457,17 +458,23 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
     <section aria-label={t('bitbucket.panel.ariaLabel')}>
       <Title level={3}>Bitbucket Cloud</Title>
       <Text>{t('bitbucket.panel.intro')}</Text>
-      <div className={styles.workspaceSelect}>
-        <Select
-          aria-label={t('bitbucket.panel.portalWorkspace')}
-          className={styles.workspaceSelectControl}
-          disabled={workspaces.length === 0}
-          onChange={chooseWorkspace}
-          options={workspaces.map((workspace) => ({ label: workspace.name, value: workspace.id }))}
-          placeholder={t('bitbucket.panel.workspacePlaceholder')}
-          value={workspaceId}
-        />
-      </div>
+      <Form className={styles.workspaceSelect} layout="inline">
+        <Form.Item htmlFor={workspaceSelectId} label={t('bitbucket.panel.portalWorkspace')}>
+          <Select
+            aria-label={t('bitbucket.panel.portalWorkspace')}
+            className={styles.workspaceSelectControl}
+            disabled={workspaces.length === 0}
+            id={workspaceSelectId}
+            onChange={chooseWorkspace}
+            options={workspaces.map((workspace) => ({
+              label: workspace.name,
+              value: workspace.id,
+            }))}
+            placeholder={t('bitbucket.panel.workspacePlaceholder')}
+            value={workspaceId}
+          />
+        </Form.Item>
+      </Form>
       {workspaceId === null ? (
         workspaces.length === 0 ? (
           <Alert
