@@ -56,6 +56,8 @@ export const bitbucket = {
   },
   errors: {
     responseFormat: 'Unexpected server response format. Refresh the page and try again.',
+    invalidCursor: 'The page cursor is invalid. Refresh the page and try again.',
+    cursorExpired: 'The page cursor has expired. Refresh the page and try again.',
     invalidCredential: 'The Bitbucket API token is invalid. Check the token and its permissions.',
     rotationRequired: 'First update the shared Bitbucket API token for this connection.',
     repositoryInaccessible:
