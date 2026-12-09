@@ -266,21 +266,40 @@ too: what was not checked is named under **What to check:**.
 
 ### What do Risk Score and What changed mean?
 
-Every posted review starts with an Executive summary block containing the verdict and **Risk Score**, optionally followed by **What changed** (`**What changed** (автоописание, не замечание):`) and **What to check**.
+Every posted review starts with an Executive summary block containing the verdict and **Risk Score**,
+optionally followed by **What changed** (`**What changed** (автоописание, не замечание):`) and
+**What to check**.
 
-**Risk Score** is calculated by Reviewer itself from the verdict and check coverage — it is not scored by the AI model, and binary or policy-excluded files do not raise the score (skipped and failed runs do not post a review body):
+**Risk Score** is calculated by Reviewer itself from the verdict and check coverage — it is not
+scored by the AI model, and binary or policy-excluded files do not raise the score (skipped and
+failed runs do not post a review body):
 
 - **High**: the verdict is `blocking` (at least one `critical` or `high` finding).
-- **Medium**: the verdict is `attention` (`medium` or `low` findings), a `summary-only` run, or an incomplete review (`partial` coverage or any check-coverage gap — such as unchecked permitted files, unsupported paths, unresolved file identity, unavailable classification, unknown paths, or an incomplete file list).
-- **Low**: the verdict is `clean` with complete coverage (all permitted files checked), or a run with no findings/verdict where nothing hindered coverage and only binary or policy-excluded files remained.
+- **Medium**: the verdict is `attention` (`medium` or `low` findings), a `summary-only` run, or an
+  incomplete review (`partial` coverage or any check-coverage gap — such as unchecked permitted
+  files, unsupported paths, unresolved file identity, unavailable classification, unknown paths, or
+  an incomplete file list).
+- **Low**: the verdict is `clean` with complete coverage (all permitted files checked), or a run with
+  no findings/verdict where nothing hindered coverage and only binary or policy-excluded files
+  remained.
 
-**What changed** is a brief auto-generated summary of what the pull request changes, not a review finding. It does not affect severity counts or the verdict, and is omitted if no summary was produced.
+**What changed** is a brief auto-generated summary of what the pull request changes, not a review
+finding. It does not affect severity counts or the verdict. It is shortened or left out when the
+summary block would get too long, and left out when no summary was produced.
 
-### Why does a review say имя файла скрыто?
+### Why does a review say a file name is hidden?
 
-When Reviewer cannot safely publish a file path — for example due to `unsupported_path` or `identity_unresolved`, or when an excluded/ignored file name must stay hidden — it lists only counts by reason under **What to check:** instead of disclosing those file names.
+When Reviewer cannot safely name a changed file — its path is not supported, or a rename or copy
+could not be traced to its original name — it does not publish the name. Under **What to check:**
+such files appear only as a count, for example `Не проверено — неподдерживаемый путь` (unsupported
+path) or `Не проверено — не установлена идентичность файла` (file identity not established).
 
-A finding on such a file still counts toward severity totals and the verdict, but in the review body it appears only with `имя файла скрыто` and its severity (without file path, line number, or model explanation). Any exact path match for that hidden file in other findings or in the auto-generated **What changed** text is also replaced with `имя файла скрыто`.
+A finding on such a file still counts toward severity totals and the verdict, but in the review body
+it appears only as `Находка (имя файла скрыто, <severity>)` (file name hidden), without file path,
+line number, title or explanation. The exact path of such a file is also replaced with
+`имя файла скрыто` in findings on other files and in the **What changed** text. Names of files
+excluded by `review-ignore` are handled differently: see
+[Checked files says the list is not shown](/faq#checked-files-says-the-list-is-not-shown).
 
 ### My rules change did nothing
 
