@@ -264,6 +264,24 @@ review body at all: the run is [skipped](/faq#a-run-was-skipped).
 The list shows the files with a text diff. A file that the model did not get in full can be in it
 too: what was not checked is named under **What to check:**.
 
+### What do Risk Score and What changed mean?
+
+Every posted review starts with an Executive summary block containing the verdict and **Risk Score**, optionally followed by **What changed** (`**What changed** (автоописание, не замечание):`) and **What to check**.
+
+**Risk Score** is calculated by Reviewer itself from the verdict and check coverage — it is not scored by the AI model, and binary or policy-excluded files do not raise the score (skipped and failed runs do not post a review body):
+
+- **High**: the verdict is `blocking` (at least one `critical` or `high` finding).
+- **Medium**: the verdict is `attention` (`medium` or `low` findings), a `summary-only` run, or an incomplete review (`partial` coverage or any check-coverage gap — such as unchecked permitted files, unsupported paths, unresolved file identity, unavailable classification, unknown paths, or an incomplete file list).
+- **Low**: the verdict is `clean` with complete coverage (all permitted files checked), or a run with no findings/verdict where nothing hindered coverage and only binary or policy-excluded files remained.
+
+**What changed** is a brief auto-generated summary of what the pull request changes, not a review finding. It does not affect severity counts or the verdict, and is omitted if no summary was produced.
+
+### Why does a review say имя файла скрыто?
+
+When Reviewer cannot safely publish a file path — for example due to `unsupported_path` or `identity_unresolved`, or when an excluded/ignored file name must stay hidden — it lists only counts by reason under **What to check:** instead of disclosing those file names.
+
+A finding on such a file still counts toward severity totals and the verdict, but in the review body it appears only with `имя файла скрыто` and its severity (without file path, line number, or model explanation). Any exact path match for that hidden file in other findings or in the auto-generated **What changed** text is also replaced with `имя файла скрыто`.
+
 ### My rules change did nothing
 
 Rules are read from the base commit, so merge the change first. Rules in plain words guide the
