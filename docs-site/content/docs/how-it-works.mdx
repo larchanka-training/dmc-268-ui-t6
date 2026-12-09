@@ -96,10 +96,13 @@ are posted as Request changes.
 - Binary files and files with more than 20,000 changed lines or over 1 MiB.
 - Files that match `review-ignore` in your [rules file](/rules-file).
 
-With more than 3,000 changed lines, Reviewer reviews only the file list: no line comments, and
-the dashboard shows no verdict. Such a run has the `summary-only` tag in **Runs**, and its
-`AI Review` check says so in the title. In the review body, **Checked files** shows `(none)`:
-no file diff went to the model.
+When a pull request has more than 3,000 changed lines, an incomplete changed-file list, or (older
+runs only, see below) no reviewable files outside exclusions, Reviewer finishes with a summary-only
+review without calling the model: nothing is charged to your balance, no line comments or findings
+are posted, and the dashboard shows no verdict. Such a run has the `summary-only` tag in **Runs**,
+and its neutral `AI Review` check is titled `AI-ревью: только сводка` and names why no
+line-by-line review ran (on Bitbucket, the commit status says `AI review incomplete`). In the
+review body, **Checked files** shows `(none)`: no file diff went to the model.
 
 Up to that size, if nothing is left to review except changes Reviewer cannot read, for example
 a file over 1 MiB that has no diff, or a file whose path it does not support, the model is not

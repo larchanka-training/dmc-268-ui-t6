@@ -226,11 +226,13 @@ run later.
 
 ### The review has no line comments
 
-The pull request may have more than 3,000 changed lines, so only the file list was reviewed: the run
-page shows that list instead of a line-by-line diff. If such a run has findings (older runs can),
-they appear in **Findings outside the diff** and obey the file, severity and search filters.
-Reviewer also reviews only the file list when it cannot get the full list of changed files. Such
-runs have the `summary-only` tag in **Runs**.
+The pull request may have more than 3,000 changed lines, an incomplete changed-file list, or (older
+runs only, see below) no reviewable files outside exclusions. Reviewer skips the model call —
+spending nothing — and posts a summary-only review with no line comments or findings. The run page
+shows the file list instead of a line-by-line diff (older runs with findings still show them in
+**Findings outside the diff**, filtered by file, severity and search). Such runs have the
+`summary-only` tag in **Runs**, and the neutral `AI Review` check (`AI-ревью: только сводка`)
+names the reason (on Bitbucket, the commit status says `AI review incomplete`).
 
 Or the pull request has up to 3,000 changed lines, but the changed files have no diff that
 Reviewer can read: GitHub or Bitbucket did not send it or sent it broken, and nothing else in the
