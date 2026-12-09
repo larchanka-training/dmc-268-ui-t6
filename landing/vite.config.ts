@@ -2,7 +2,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Публичный лендинг: отдельная точка входа, не связанная с приложением в `../src`.
+// Публичный лендинг: отдельная точка входа; из `../src` берёт только `shared/lib/heroGlassShader.ts`.
 export default defineConfig({
   plugins: [react()],
   // Только loopback: сервер не слушает внешние интерфейсы, смотреть — через SSH-туннель.
