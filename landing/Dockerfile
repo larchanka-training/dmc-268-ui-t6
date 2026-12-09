@@ -14,6 +14,7 @@ COPY landing/package.json ./landing/
 RUN pnpm install --frozen-lockfile --filter ./landing
 
 COPY landing ./landing
+COPY src/shared/lib/heroGlassShader.ts ./src/shared/lib/heroGlassShader.ts
 RUN pnpm --dir landing run build
 
 # Slim: no curl, no extra nginx modules and their libraries. Nothing in the container uses them
