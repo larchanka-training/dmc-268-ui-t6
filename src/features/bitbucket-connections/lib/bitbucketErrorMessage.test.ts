@@ -27,6 +27,12 @@ describe('bitbucketErrorMessage', () => {
       'credential_rotation_required',
       'Сначала обновите общий API token Bitbucket для этого подключения.',
     ],
+    [400, 'invalid_cursor', 'Курсор страницы недействителен. Обновите список и повторите попытку.'],
+    [
+      409,
+      'cursor_expired',
+      'Срок действия курсора страницы истёк. Обновите список и повторите попытку.',
+    ],
     [400, 'invalid_credential', 'API token Bitbucket недействителен. Проверьте token и его права.'],
     [
       422,
@@ -75,6 +81,37 @@ describe('bitbucketErrorMessage', () => {
       await i18n.changeLanguage('ru')
     }
   })
+
+  it.each([
+    [
+      400,
+      'invalid_cursor',
+      'Курсор страницы недействителен. Обновите список и повторите попытку.',
+      'The page cursor is invalid. Refresh the list and try again.',
+    ],
+    [
+      409,
+      'cursor_expired',
+      'Срок действия курсора страницы истёк. Обновите список и повторите попытку.',
+      'The page cursor has expired. Refresh the list and try again.',
+    ],
+  ] as const)(
+    'maps %i %s cursor error in Russian and English without exposing the code',
+    async (status, code, expectedRu, expectedEn) => {
+      const error = new ApiError(status, 'Cursor error', { detail: code })
+      expect(bitbucketErrorMessage(error)).toBe(expectedRu)
+      expect(bitbucketErrorMessage(error)).not.toContain(code)
+
+      try {
+        await i18n.changeLanguage('en')
+        const en = bitbucketErrorMessage(error)
+        expect(en).toBe(expectedEn)
+        expect(en).not.toContain(code)
+      } finally {
+        await i18n.changeLanguage('ru')
+      }
+    },
+  )
 
   it('never renders unknown server detail or the ApiError message', () => {
     const marker = 'unsafe-private-provider-detail'

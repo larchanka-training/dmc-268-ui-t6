@@ -1,4 +1,4 @@
-import { Alert, App, Button, Flex, Input, Select, Typography } from 'antd'
+import { Alert, App, Button, Flex, Input, Select, Typography, type InputRef } from 'antd'
 import { useLayoutEffect, useMemo, useRef, useState, type FC } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -53,6 +53,9 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
   const [busy, setBusy] = useState(false)
   const [rotationInstallation, setRotationInstallation] = useState<string | null>(null)
   const [replacementToken, setReplacementToken] = useState('')
+  const [tokenEditorFocusSeq, setTokenEditorFocusSeq] = useState(0)
+  const replacementTokenInputRef = useRef<InputRef | null>(null)
+  const pendingTokenEditorFocus = useRef(false)
   const workspaceEpoch = useRef(0)
   const discoveryCriteria = useRef<{ bitbucketWorkspace: string; apiToken: string } | null>(null)
   const setupSequence = useRef(0)
@@ -127,6 +130,22 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
     visibleConnections,
   ])
 
+  useLayoutEffect(() => {
+    if (!pendingTokenEditorFocus.current || !rotationInstallation) return
+    pendingTokenEditorFocus.current = false
+    replacementTokenInputRef.current?.focus()
+  }, [rotationInstallation, tokenEditorFocusSeq])
+
+  const openTokenEditor = (installationId: string, repositoryId: string) => {
+    credentialOrigin.current = repositoryId
+    if (rotationInstallation !== installationId) {
+      setRotationInstallation(installationId)
+      setReplacementToken('')
+    }
+    pendingTokenEditorFocus.current = true
+    setTokenEditorFocusSeq((current) => current + 1)
+  }
+
   const showSetup = (
     repositoryId: string,
     repositoryName: string,
@@ -188,6 +207,7 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
     setApiToken('')
     setReplacementToken('')
     setRotationInstallation(null)
+    pendingTokenEditorFocus.current = false
     credentialOrigin.current = null
     pendingConnectionPageFocus.current = null
     clearFocusRequest()
@@ -460,7 +480,7 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
         )
       ) : (
         <Flex gap="middle" vertical>
-          {connections.isError ? (
+          {connections.isError && !connections.isFetchNextPageError ? (
             <Alert description={bitbucketErrorMessage(connections.error)} showIcon type="error" />
           ) : null}
           {visibleConnections.map((connection) => (
@@ -499,9 +519,7 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
                   trackBindingAction('credential', connection.repositoryId, node)
                 }}
                 onClick={() => {
-                  credentialOrigin.current = connection.repositoryId
-                  setRotationInstallation(connection.id)
-                  setReplacementToken('')
+                  openTokenEditor(connection.id, connection.repositoryId)
                 }}
               >
                 {t('bitbucket.panel.updateToken')}
@@ -527,6 +545,9 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
               </Button>
             </Flex>
           ))}
+          {connections.isFetchNextPageError ? (
+            <Alert description={bitbucketErrorMessage(connections.error)} showIcon type="error" />
+          ) : null}
           {connections.hasNextPage ? (
             <Button
               disabled={busy || connections.isFetching}
@@ -558,6 +579,7 @@ export const BitbucketConnectionsPanel: FC<BitbucketConnectionsPanelProps> = ({ 
                 onChange={(event) => {
                   setReplacementToken(event.target.value)
                 }}
+                ref={replacementTokenInputRef}
                 value={replacementToken}
               />
               <Button
