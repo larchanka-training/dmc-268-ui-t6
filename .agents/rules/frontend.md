@@ -7,7 +7,8 @@
 - Run the gates before claiming done: `pnpm lint`, `pnpm check-types`,
   `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm verify:prod-bundle`
   (the last one checks the `pnpm build` output); for a change in `landing/` or
-  `docs-site/` (or in `src/`, which `docs-site` imports) also
+  `docs-site/` (or in `src/`, which `docs-site` imports, and
+  `src/shared/lib/heroGlassShader.ts`, which `landing` imports) also
   `pnpm --dir <package> check-types` and `pnpm --dir <package> build`
   (`landing` and `docs-site` also have `test`).
 - No new dependency without a line in the PR body.

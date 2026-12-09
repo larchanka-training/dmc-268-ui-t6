@@ -26,6 +26,11 @@ export const BASE_GLASS_UNIFORMS = [
 
 export const LOGIN_GLASS_UNIFORMS = [...BASE_GLASS_UNIFORMS, 'uDim'] as const
 
+/**
+ * Brightest ramp value allowed inside the login form block (`ui#313` AC1). Final pixels there clip
+ * to `ramp(SAFE)` (~#235fe6), holding at least 5.2:1 against `--rv-text` (#f8fafc); darkest real
+ * frames measured in the browser gave a minimum of 6.69:1.
+ */
 const SAFE_CEILING = 0.48
 const glslFloat = (value: number) => value.toFixed(6)
 
@@ -77,6 +82,8 @@ vec3 field(vec2 p, vec2 disp, float t) {
   return v * k * smoothstep(k * 3.4, k * 3.4 - 0.9, abs(q.y));
 }
 
+// Landing palette: --bg -> #1e3a8a -> --blue -> --glow -> #dbeafe.
+// Catmull-Rom spline avoids Mach contour lines where piecewise-linear stops have kinks.
 vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float x) {
   float x2 = x * x, x3 = x2 * x;
   return 0.5 * (2.0 * b + (c - a) * x + (2.0 * a - 5.0 * b + 4.0 * c - d) * x2 + (3.0 * b - a - 3.0 * c + d) * x3);
@@ -94,6 +101,7 @@ vec3 ramp(float v) {
   return clamp(col, 0.0, 1.0);
 }
 
+// Smooth minimum instead of hard min(): bends over knee width k so the cap leaves no flat plateau.
 vec3 smin(vec3 a, vec3 b, float k) {
   vec3 h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
   return mix(b, a, h) - k * h * (1.0 - h);
@@ -105,25 +113,36 @@ export interface HeroGlassShaderOptions {
   formCeiling?: boolean
 }
 
-/** Build the fragment shader from the single GLSL source, adding login form ceiling only when requested. */
-export function buildHeroGlassFragmentShader(options: HeroGlassShaderOptions = {}): string {
-  const formCeiling = options.formCeiling === true
-  const dimUniform = formCeiling ? 'uniform vec3 uDim;\n' : ''
-  const formConstants = formCeiling
-    ? `const float SAFE = ${String(SAFE_CEILING)};
+function buildFormConfig(formCeiling: boolean) {
+  if (!formCeiling) {
+    return {
+      dimUniform: '',
+      formConstants: '',
+      dimSection: `  float tm = smoothstep(${glslFloat(LANDING_GLASS_DIM[2])}, 0.45, length((px - uText.xy) / uText.zw));
+  v = smin(v * mix(1.0, ${glslFloat(LANDING_GLASS_DIM[0])}, tm), vec3(mix(0.9, ${glslFloat(LANDING_GLASS_DIM[1])}, tm)), 0.12);`,
+      postCap: '',
+    }
+  }
+  return {
+    dimUniform: 'uniform vec3 uDim;\n',
+    formConstants: `const float SAFE = ${glslFloat(SAFE_CEILING)};
+// Map uText ellipse radii back to half-box size for the inner form ceiling.
 const vec2 TEXT_HALF = vec2(${glslFloat(0.5 / GLASS_TEXT_RADIUS.x)}, ${glslFloat(0.5 / GLASS_TEXT_RADIUS.y)});
-`
-    : ''
-  const dimSection = formCeiling
-    ? `  float tm = smoothstep(uDim.z, 0.45, length((px - uText.xy) / uText.zw));
+`,
+    dimSection: `  // Softly dim and cap under text/form; tb adds a 24px feather inside the form rectangle (#313).
+  float tm = smoothstep(uDim.z, 0.45, length((px - uText.xy) / uText.zw));
   float tb = 1.0 - smoothstep(0.0, 24.0, length(max(abs(px - uText.xy) - uText.zw * TEXT_HALF, 0.0)));
   float cap = min(mix(0.9, uDim.y, tm), mix(1.0, SAFE, tb));
-  v = smin(v * mix(1.0, uDim.x, tm), vec3(cap), 0.12);`
-    : `  float tm = smoothstep(${String(LANDING_GLASS_DIM[2])}, 0.45, length((px - uText.xy) / uText.zw));
-  v = smin(v * mix(1.0, ${String(LANDING_GLASS_DIM[0])}, tm), vec3(mix(0.9, ${String(LANDING_GLASS_DIM[1])}, tm)), 0.12);`
-  const postCap = formCeiling
-    ? `\n  col = mix(col, min(col, ramp(cap)), max(smoothstep(0.0, 0.15, tm), tb));`
-    : ''
+  v = smin(v * mix(1.0, uDim.x, tm), vec3(cap), 0.12);`,
+    postCap: `\n  // Grain, aberration and dither can push past cap (#313): clip final RGB under the form.\n  col = mix(col, min(col, ramp(cap)), max(smoothstep(0.0, 0.15, tm), tb));`,
+  }
+}
+
+/** Build the fragment shader from the single GLSL source, adding login form ceiling only when requested. */
+export function buildHeroGlassFragmentShader(options: HeroGlassShaderOptions = {}): string {
+  const { dimUniform, formConstants, dimSection, postCap } = buildFormConfig(
+    options.formCeiling === true,
+  )
 
   return `
 precision highp float;

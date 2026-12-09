@@ -14,6 +14,7 @@ COPY landing/package.json ./landing/
 RUN pnpm install --frozen-lockfile --filter ./landing
 
 COPY landing ./landing
+# The only file of src/ the landing imports; it must stay free of imports.
 COPY src/shared/lib/heroGlassShader.ts ./src/shared/lib/heroGlassShader.ts
 RUN pnpm --dir landing run build
 
