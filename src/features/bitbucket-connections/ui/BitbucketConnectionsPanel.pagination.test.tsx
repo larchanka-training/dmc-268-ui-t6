@@ -385,7 +385,7 @@ describe('Bitbucket connection pages', () => {
     fireEvent.click(pager)
 
     const alertText = await screen.findByText(
-      'Срок действия курсора страницы истёк. Обновите список и повторите попытку.',
+      'Срок действия курсора страницы истёк. Обновите страницу и повторите попытку.',
     )
     const lastRow = screen.getByText('private-space/second-repo')
     expect(

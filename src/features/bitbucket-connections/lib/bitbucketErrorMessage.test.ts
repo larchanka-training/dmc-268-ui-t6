@@ -27,11 +27,15 @@ describe('bitbucketErrorMessage', () => {
       'credential_rotation_required',
       'Сначала обновите общий API token Bitbucket для этого подключения.',
     ],
-    [400, 'invalid_cursor', 'Курсор страницы недействителен. Обновите список и повторите попытку.'],
+    [
+      400,
+      'invalid_cursor',
+      'Курсор страницы недействителен. Обновите страницу и повторите попытку.',
+    ],
     [
       409,
       'cursor_expired',
-      'Срок действия курсора страницы истёк. Обновите список и повторите попытку.',
+      'Срок действия курсора страницы истёк. Обновите страницу и повторите попытку.',
     ],
     [400, 'invalid_credential', 'API token Bitbucket недействителен. Проверьте token и его права.'],
     [
@@ -86,14 +90,14 @@ describe('bitbucketErrorMessage', () => {
     [
       400,
       'invalid_cursor',
-      'Курсор страницы недействителен. Обновите список и повторите попытку.',
-      'The page cursor is invalid. Refresh the list and try again.',
+      'Курсор страницы недействителен. Обновите страницу и повторите попытку.',
+      'The page cursor is invalid. Refresh the page and try again.',
     ],
     [
       409,
       'cursor_expired',
-      'Срок действия курсора страницы истёк. Обновите список и повторите попытку.',
-      'The page cursor has expired. Refresh the list and try again.',
+      'Срок действия курсора страницы истёк. Обновите страницу и повторите попытку.',
+      'The page cursor has expired. Refresh the page and try again.',
     ],
   ] as const)(
     'maps %i %s cursor error in Russian and English without exposing the code',
