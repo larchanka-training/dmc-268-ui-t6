@@ -104,8 +104,20 @@ function summary(overrides: Partial<MetricsSummary> = {}): MetricsSummary {
       },
     ],
     workspaces: [
-      { name: 'acme', dailyBudgetUsd: 0, spentTodayUsd: 1.5, paused: false },
-      { name: 'paused-team', dailyBudgetUsd: 10, spentTodayUsd: 1, paused: true },
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        name: 'acme',
+        dailyBudgetUsd: 0,
+        spentTodayUsd: 1.5,
+        paused: false,
+      },
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        name: 'paused-team',
+        dailyBudgetUsd: 10,
+        spentTodayUsd: 1,
+        paused: true,
+      },
     ],
     ...overrides,
   }

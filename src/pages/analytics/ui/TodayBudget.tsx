@@ -12,7 +12,7 @@ export function TodayBudget(props: { workspaces: MetricsSummary['workspaces'] })
     <section aria-label={t('analytics.budgetTitle')}>
       <h2>{t('analytics.budgetTitle')}</h2>
       {workspaces.map((workspace) => (
-        <div key={workspace.name}>
+        <div key={workspace.id}>
           <p>{workspace.name}</p>
           <p>
             {t('analytics.spent')}: {formatUsd(workspace.spentTodayUsd)}
