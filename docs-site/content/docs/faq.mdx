@@ -253,10 +253,10 @@ split the pull request to have them checked.
 ### Checked files says the list is not shown
 
 The section shows `(список не показывается: имена файлов в этом ревью скрыты)` when Reviewer
-checked at least one file and the pull request also changes a file that is not reviewed: a lock
-file, build output or a file that matches `review-ignore` in your [rules file](/rules-file).
-Reviewer keeps the names of such files out of the review, so it hides the whole list. It also
-hides the list when it has no reliable record of what the run covered.
+checked at least one file and the pull request also changes a file that matches `review-ignore` in
+your [rules file](/rules-file). Reviewer keeps the names of such ignored files out of the review, so
+it hides the whole list. Built-in exclusions such as lock files and build output do not hide the
+list. Reviewer also hides the list when it has no reliable record of what the run covered.
 
 With no checked files the section shows `(none)`. If every changed file is excluded, there is no
 review body at all: the run is [skipped](/faq#a-run-was-skipped).
