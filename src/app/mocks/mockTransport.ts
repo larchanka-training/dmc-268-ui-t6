@@ -852,9 +852,27 @@ function handleMockTransport(
 const EMPTY_CATEGORY = { security: 0, correctness: 0, performance: 0, readability: 0 }
 
 const MOCK_WORKSPACES = [
-  { name: 'larchanka-training', dailyBudgetUsd: 25, spentTodayUsd: 3.5, paused: false },
-  { name: 'unset-limit', dailyBudgetUsd: 0, spentTodayUsd: 0, paused: false },
-  { name: 'paused-team', dailyBudgetUsd: 10, spentTodayUsd: 10, paused: true },
+  {
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'larchanka-training',
+    dailyBudgetUsd: 25,
+    spentTodayUsd: 3.5,
+    paused: false,
+  },
+  {
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'unset-limit',
+    dailyBudgetUsd: 0,
+    spentTodayUsd: 0,
+    paused: false,
+  },
+  {
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'paused-team',
+    dailyBudgetUsd: 10,
+    spentTodayUsd: 10,
+    paused: true,
+  },
 ]
 
 /**
