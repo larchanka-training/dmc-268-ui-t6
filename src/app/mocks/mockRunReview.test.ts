@@ -11,12 +11,13 @@ import {
 import type { FileDiff, RawFileDiff } from '../../entities/diff'
 import { RunDetailSchema } from '../../entities/run'
 import { SAMPLE_PATCHES, SAMPLE_PATCH_NO_CHUNKS } from '../../shared/fixtures/sample.patch'
-import { mockSummaryOnlyRun } from './app-state'
+import { MOCK_NOW, mockSummaryOnlyRun } from './app-state'
 
 import {
   REVIEW_ATTENTION_RUN_ID,
   REVIEW_CLEAN_RUN_ID,
   REVIEW_DEMO_RUN_ID,
+  REVIEW_PURGED_RUN_ID,
   REVIEW_SUMMARY_ONLY_RUN_ID,
   buildMockRunDetail,
   mockRawDiffForRun,
@@ -276,5 +277,55 @@ describe('demo run severityCounts', () => {
     expect(detail.severityCounts).toEqual(EXPECTED)
     expect(tally).toEqual(EXPECTED)
     expect(RunDetailSchema.safeParse(detail).success).toBe(true)
+  })
+})
+
+describe('purged mock run (#243)', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000
+  // api default of RUN_DATA_RETENTION_DAYS (PIPELINE_SPEC §1.2).
+  const RETENTION_DAYS = 90
+
+  function purgedSession() {
+    const session = mockRunsListPage.items.find((run) => run.id === REVIEW_PURGED_RUN_ID)
+    if (!session) {
+      throw new Error('purged run missing from mock list')
+    }
+    return session
+  }
+
+  it('lists a finished run older than the default retention period', () => {
+    const session = purgedSession()
+
+    expect(session.status).toBe('succeeded')
+    expect(session.finishedAt).not.toBeNull()
+    const age = Date.parse(MOCK_NOW) - Date.parse(session.finishedAt ?? '')
+    expect(age).toBeGreaterThan(RETENTION_DAYS * DAY_MS)
+  })
+
+  it('flags only this run as purged and keeps its verdict, counts and findings', () => {
+    const detail = buildMockRunDetail(purgedSession())
+
+    expect(RunDetailSchema.safeParse(detail).success).toBe(true)
+    expect(detail.dataPurged).toBe(true)
+    expect(detail.verdict).toBe('attention')
+    expect(detail.findings.length).toBeGreaterThan(0)
+    const tally = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
+    for (const item of detail.findings) {
+      tally[item.severity] += 1
+    }
+    expect(detail.severityCounts).toEqual(tally)
+
+    const others = mockRunsListPage.items.filter((run) => run.id !== REVIEW_PURGED_RUN_ID)
+    expect(others.filter((run) => buildMockRunDetail(run).dataPurged)).toEqual([])
+  })
+
+  it('serves the same files without patches, the findings among them', () => {
+    const diff = mockRawDiffForRun(REVIEW_PURGED_RUN_ID, SAMPLE_PATCHES, [])
+    const detail = buildMockRunDetail(purgedSession())
+
+    expect(diff.length).toBeGreaterThan(0)
+    expect(diff.every((file) => file.patch === null)).toBe(true)
+    const names = new Set(diff.map((file) => file.filename))
+    expect(detail.findings.filter((item) => !names.has(item.file))).toEqual([])
   })
 })

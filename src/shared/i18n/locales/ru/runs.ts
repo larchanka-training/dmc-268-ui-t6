@@ -103,6 +103,9 @@ export const runs: Translation<typeof en> = {
     outside: 'Замечания вне диффа',
     summaryOnlyTitle: 'Построчного ревью нет',
     summaryOnlyBody: 'Показан только список файлов, построчного ревью нет.',
+    purgedTitle: 'Дифф удалён как устаревший',
+    purgedBody:
+      'Срок хранения прогона истёк, текст диффа удалён. Вердикт, счётчики критичности и замечания остались.',
     rule: 'правило: {{name}}',
     showMore_one: 'Показать ещё {{count}} строк',
     showMore_few: 'Показать ещё {{count}} строк',

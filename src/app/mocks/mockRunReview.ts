@@ -9,6 +9,8 @@ export const REVIEW_DEMO_RUN_ID = DEMO_RUN_ID
 export const REVIEW_SUMMARY_ONLY_RUN_ID = '11111111-1111-4111-8111-000000000008'
 export const REVIEW_ATTENTION_RUN_ID = '11111111-1111-4111-8111-000000000009'
 export const REVIEW_CLEAN_RUN_ID = '11111111-1111-4111-8111-000000000010'
+/** A run past the api retention period: its diff text is cleared (`dataPurged`, api#457). */
+export const REVIEW_PURGED_RUN_ID = '11111111-1111-4111-8111-000000000013'
 
 const REPO = 'larchanka-training/dmc-268-ui-t6'
 const NO_SEVERITY_COUNTS = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
@@ -60,6 +62,59 @@ export const mockVerdictVariantRuns: RunSession[] = [
       url: pullRequestUrl(40),
       headSha: 'bbbb0000bbbb0000bbbb0000bbbb0000bbbb0000',
     },
+  },
+]
+
+/** Finished 109 days before `MOCK_NOW`, past the api default retention of 90 days. */
+export const mockPurgedRun: RunSession = {
+  provider: 'github',
+  ...verdictDemoBase,
+  id: REVIEW_PURGED_RUN_ID,
+  startedAt: '2026-06-01T09:00:00.000Z',
+  finishedAt: '2026-06-01T09:06:00.000Z',
+  createdAt: '2026-06-01T08:59:00.000Z',
+  pullRequest: {
+    provider: 'github',
+    repo: REPO,
+    number: 41,
+    title: 'feat: archive old build artifacts',
+    url: pullRequestUrl(41),
+    headSha: 'cccc1111cccc1111cccc1111cccc1111cccc1111',
+  },
+}
+
+const PURGED_RUN_FILES = ['src/archive/cleanup.ts', 'src/archive/policy.ts']
+
+const mockPurgedRunFindings: FindingView[] = [
+  {
+    id: '33333333-3333-4333-8333-000000000013',
+    file: 'src/archive/cleanup.ts',
+    oldLine: null,
+    newLine: 12,
+    endLine: null,
+    side: 'RIGHT',
+    severity: 'high',
+    category: 'correctness',
+    title: 'High: cleanup deletes artifacts still in use',
+    body: 'Check the artifact is not referenced by an open build before deleting it.',
+    suggestion: null,
+    confidence: 0.82,
+    ruleName: null,
+  },
+  {
+    id: '33333333-3333-4333-8333-000000000014',
+    file: 'src/archive/policy.ts',
+    oldLine: null,
+    newLine: 4,
+    endLine: null,
+    side: 'RIGHT',
+    severity: 'medium',
+    category: 'readability',
+    title: 'Medium: name the retention constant',
+    body: 'Give the number of days a name instead of a bare literal.',
+    suggestion: null,
+    confidence: 0.7,
+    ruleName: null,
   },
 ]
 
@@ -274,6 +329,18 @@ export function buildMockRunDetail(session: RunSession): RunDetail {
     return verdictDetail(session, 'clean')
   }
 
+  if (session.id === REVIEW_PURGED_RUN_ID) {
+    return {
+      ...session,
+      findings: mockPurgedRunFindings,
+      summary: null,
+      verdict: 'attention',
+      severityCounts: { critical: 0, high: 1, medium: 1, low: 0, info: 0 },
+      budget: null,
+      dataPurged: true,
+    }
+  }
+
   return {
     ...session,
     findings: [],
@@ -292,6 +359,10 @@ export function mockRawDiffForRun(
 ): RawFileDiff[] {
   if (runId === REVIEW_SUMMARY_ONLY_RUN_ID) {
     return summaryDiff
+  }
+  // api PIPELINE_SPEC §1.2: a purged run still lists its files, each with `patch: null`.
+  if (runId === REVIEW_PURGED_RUN_ID) {
+    return PURGED_RUN_FILES.map((filename) => ({ filename, patch: null }))
   }
   if (runId === REVIEW_DEMO_RUN_ID) {
     return [

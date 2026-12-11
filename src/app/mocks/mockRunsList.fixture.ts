@@ -1,7 +1,7 @@
 import type { RunListPage, RunSession } from '../../entities/run'
 
 import { mockRunSessions, mockSummaryOnlyRun } from './app-state'
-import { mockVerdictVariantRuns } from './mockRunReview'
+import { mockPurgedRun, mockVerdictVariantRuns } from './mockRunReview'
 import { mockFailedRun, walkingRunAt } from './mockRunTimeline'
 
 const API_REPO = 'larchanka-training/dmc-268-api-t6'
@@ -80,6 +80,7 @@ export const mockRunsListPage: RunListPage = {
     // The walking run is listed as it is before it starts; the transport serves its live status.
     walkingRunAt(0).session,
     mockFailedRun,
+    mockPurgedRun,
     ...Array.from({ length: API_RUN_COUNT }, (_, i) => apiRepoRun(i)),
   ],
   nextCursor: null,

@@ -56,9 +56,12 @@ Lock files, build output, binaries and files that match `review-ignore` are not 
 
 ### What does Reviewer store?
 
-- Runs, kept with no time limit; removing the app does not delete them. A run holds the diff, the
-  findings and the step log you see in the dashboard, including the model's answer. The prompt
-  sent to the model is not stored.
+- Runs, kept with no time limit; removing the app does not delete them. A run holds the verdict,
+  the severity counts, the findings and the step log you see in the dashboard, including the
+  model's answer. The prompt sent to the model is not stored.
+- The diff text and the code context of a finished run, kept for 90 days after the run finishes,
+  then deleted. An old link still opens the run with its verdict, severity counts and findings;
+  in place of the diff the page says the diff was deleted as outdated and lists the file names.
 - A snapshot of `.review/rules.md` and the root `AGENTS.md` as read for each run, kept with the
   run.
 - A copy of `.review/rules.md` from the default branch, shown in **Review rules**.

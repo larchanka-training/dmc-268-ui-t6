@@ -24,6 +24,8 @@ import { DiffViewer } from './DiffViewer'
 
 interface RunDiffProps {
   summaryOnly: boolean
+  /** The retention job cleared the diff text (api PIPELINE_SPEC §1.2); `patch: null` alone does not say so. */
+  dataPurged?: boolean
   files: FileDiff[]
   /** Files as fetched, before context expansion; the total highlight budget counts these. Defaults to `files`. */
   budgetFiles?: FileDiff[]
@@ -98,6 +100,7 @@ export function RunDiff(props: RunDiffProps): JSX.Element {
   const { t } = useTranslation()
   const {
     summaryOnly,
+    dataPurged = false,
     files,
     budgetFiles,
     findings,
@@ -135,9 +138,9 @@ export function RunDiff(props: RunDiffProps): JSX.Element {
       (findingsPending || noFindings || !contentFilter || filesWithHits.has(file.filename)),
   )
 
-  const outsideFindings = summaryOnly
-    ? shownFindings
-    : findingsOutsideVisibleDiff(files, shownFindings)
+  // A purged or summary-only run shows file names only, so every finding sits outside the diff.
+  const noDiff = summaryOnly || dataPurged
+  const outsideFindings = noDiff ? shownFindings : findingsOutsideVisibleDiff(files, shownFindings)
   // The highlight budget is the whole run's, never the visible files'.
   const diffTotalLines = highlightBudgetLines(budgetFiles ?? files)
 
@@ -182,15 +185,23 @@ export function RunDiff(props: RunDiffProps): JSX.Element {
     />
   ) : null
 
-  if (summaryOnly) {
+  if (noDiff) {
     return (
       <div className="run-diff">
         {filtersBar}
-        <Alert
-          description={t('runs.diff.summaryOnlyBody')}
-          title={t(SUMMARY_ONLY_ALERT_TITLE)}
-          type="info"
-        />
+        {dataPurged ? (
+          <Alert
+            description={t('runs.diff.purgedBody')}
+            title={t('runs.diff.purgedTitle')}
+            type="info"
+          />
+        ) : (
+          <Alert
+            description={t('runs.diff.summaryOnlyBody')}
+            title={t(SUMMARY_ONLY_ALERT_TITLE)}
+            type="info"
+          />
+        )}
         {visibleFiles.length > 0 || !filtering ? (
           <List
             dataSource={visibleFiles.map((f) => f.filename)}
