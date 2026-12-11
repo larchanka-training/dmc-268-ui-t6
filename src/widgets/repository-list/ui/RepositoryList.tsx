@@ -338,7 +338,7 @@ export const RepositoryList: FC<RepositoryListProps> = ({
           <Button
             aria-label={t('repositories.settingsFor', { name: record.fullName })}
             href={settingsHref(record)}
-            icon={<IconSettings height={14} width={14} />}
+            icon={<IconSettings />}
             onClick={(event) => {
               goToSettings(event, record)
             }}
