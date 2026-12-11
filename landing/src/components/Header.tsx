@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { getAppUrl } from '../lib/appUrl'
+import { homeHref, sectionHref } from '../lib/navHref'
 import { cx } from '../lib/cx'
 import { BRAND_NAME } from '../brand'
 import { Logo } from './Logo'
@@ -24,18 +25,20 @@ export function Header() {
     }
   }, [])
 
+  const path = window.location.pathname
+
   return (
     <header className={styles.header} data-scrolled={scrolled}>
       <div className={styles.bar}>
-        <a href="#top" className={styles.brand} aria-label={`${BRAND_NAME} home`}>
+        <a href={homeHref(path)} className={styles.brand} aria-label={`${BRAND_NAME} home`}>
           <Logo size={20} />
           <span>{BRAND_NAME}</span>
         </a>
         <nav aria-label="Primary" className={styles.nav}>
-          <a href="#how-it-works" className={styles.link}>
+          <a href={sectionHref(path, 'how-it-works')} className={styles.link}>
             How it works
           </a>
-          <a href="#features" className={styles.link}>
+          <a href={sectionHref(path, 'features')} className={styles.link}>
             Features
           </a>
           <a href={DOCS_PATH} className={cx(styles.link, styles.docs)}>

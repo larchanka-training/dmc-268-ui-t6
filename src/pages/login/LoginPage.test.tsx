@@ -41,6 +41,10 @@ describe('LoginPage', () => {
     expect(screen.getByRole('heading', { name: 'Вход в Reviewer' })).toBeDefined()
     expect(screen.getByRole('button', { name: /войти через github/i })).toBeDefined()
     expect(screen.queryByRole('button', { name: /демо-вход/i })).toBeNull()
+    const impressum = screen.getByRole('link', { name: 'Impressum' })
+    expect(impressum.getAttribute('href')).toBe('https://staging.dmc268-t6.axyi.ru/legal/impressum')
+    expect(impressum.getAttribute('target')).toBe('_blank')
+    expect(impressum.closest('#login-form')).toBeNull()
   })
 
   it('renders error alert when auth store has an error', () => {
