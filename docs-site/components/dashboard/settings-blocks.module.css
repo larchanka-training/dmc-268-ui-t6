@@ -1,5 +1,5 @@
 /* The snippet is shown as a still picture, so a wide line could not be scrolled: wrap it instead. */
-pre.wrap {
+.wrap pre {
   overflow-x: visible;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

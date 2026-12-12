@@ -7,6 +7,7 @@ import {
   consumeAuthReturnTo,
   peekAuthReturnTo,
 } from '../../features/auth'
+import { NotFoundPage } from '../../pages/not-found/NotFoundPage'
 import { lazyRoute } from './lazyRoute'
 import { PageFallback } from './RouteLayouts'
 
@@ -44,6 +45,11 @@ const AnalyticsPage = lazyRoute(() =>
 const PlaygroundPage = lazyRoute(() =>
   import('../../pages/playground/PlaygroundPage').then((m) => ({ default: m.PlaygroundPage })),
 )
+const WorkspaceSettingsPage = lazyRoute(() =>
+  import('../../pages/settings/WorkspaceSettingsPage').then((m) => ({
+    default: m.WorkspaceSettingsPage,
+  })),
+)
 
 export const RoutedRepositoriesPage: FC = () => {
   return <RepositoriesPage />
@@ -75,6 +81,18 @@ export const RoutedAnalyticsPage: FC = () => {
 
 export const RoutedPlaygroundPage: FC = () => {
   return <PlaygroundPage />
+}
+
+export const RoutedWorkspaceSettingsPage: FC = () => {
+  return <WorkspaceSettingsPage />
+}
+
+/**
+ * Not lazy: a chunk of its own made rolldown split its runtime into a chunk the vendor chunks
+ * import, which `pnpm smoke:prod-app` forbids (FA §9). It is small and opens offline too.
+ */
+export const RoutedNotFoundPage: FC = () => {
+  return <NotFoundPage />
 }
 
 export const RoutedLoginPage: FC = () => {

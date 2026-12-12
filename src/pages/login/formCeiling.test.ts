@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { insideCeiling, unionRects } from './formCeiling'
+import { GLASS_FORM_EDGE_PX } from '../../shared/lib/heroGlassShader'
+import { FORM_EDGE_PX, insideCeiling, unionRects } from './formCeiling'
 
 // Vitest zeroes `.css?raw`; no @types/node here, so load `fs` untyped as in LoginPage.test.tsx.
 const FS_MODULE = 'node:fs'
@@ -22,9 +23,12 @@ describe('login form glass ceiling', () => {
     expect(insideCeiling({ x: 345, y: 188 }, union)).toBe(true)
     expect(insideCeiling({ x: 400, y: 188 }, union)).toBe(false)
 
-    const shader = readFileSync('src/pages/login/HeroGlass.tsx', 'utf8')
-    expect(shader).toContain('getClientRects')
-    expect(shader).toContain('FORM_EDGE_PX')
+    expect(FORM_EDGE_PX).toBe(GLASS_FORM_EDGE_PX)
+
+    const hero = readFileSync('src/pages/login/HeroGlass.tsx', 'utf8')
+    expect(hero).toContain('getClientRects')
+    const shader = readFileSync('src/shared/lib/heroGlassShader.ts', 'utf8')
+    expect(shader).toContain('GLASS_FORM_EDGE_PX')
     expect(shader).toContain('max(outside - TEXT_PAD, 0.0)')
   })
 })

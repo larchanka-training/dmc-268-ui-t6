@@ -23,7 +23,20 @@
   }
 }
 
+.searchForm {
+  flex: 1 1 240px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.searchForm:global(.ant-form-inline) :global(.ant-form-item) {
+  width: 100%;
+  max-width: 320px;
+  margin-inline-end: 0;
+}
+
 .searchInput {
+  width: 100%;
   max-width: 320px;
 }
 

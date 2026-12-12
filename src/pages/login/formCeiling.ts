@@ -1,3 +1,5 @@
+import { GLASS_FORM_EDGE_PX } from '../../shared/lib/heroGlassShader'
+
 /** A CSS pixel box. The glass ceiling is the union of these. */
 export interface CeilingBox {
   left: number
@@ -10,7 +12,7 @@ export interface CeilingBox {
  * Hard ceiling past the union, in CSS pixels. A line box can end a couple of pixels
  * beyond the element that holds it, and a sampled pixel can sit on that edge (#313).
  */
-export const FORM_EDGE_PX = 2
+export const FORM_EDGE_PX = GLASS_FORM_EDGE_PX
 
 export function unionRects(rects: readonly CeilingBox[]): CeilingBox | null {
   const first = rects[0]
