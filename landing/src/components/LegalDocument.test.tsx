@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { App } from '../App'
+import { BRAND_NAME } from '../brand'
+import { legalPageTitle } from '../legal/catalog'
 import { DEMO_NOTICE } from '../legal/seller'
 import { LegalDocument } from './LegalDocument'
 
@@ -26,6 +28,7 @@ describe('legal pages', () => {
     expect(screen.getByText('DE000000000')).toBeTruthy()
     expect(screen.getByText(/not willing and not obliged/)).toBeTruthy()
     expect(screen.getByText(/§ 36 VSBG/)).toBeTruthy()
+    expect(document.title).toBe(`${legalPageTitle('impressum')} — ${BRAND_NAME}`)
   })
 
   it.each(['privacy', 'terms', 'refund', 'cookies', 'withdrawal', 'dpa'] as const)(
@@ -33,6 +36,7 @@ describe('legal pages', () => {
     (id) => {
       render(<LegalDocument id={id} />)
       expect(screen.getByRole('note').textContent).toBe(NOTICE)
+      expect(document.title).toBe(`${legalPageTitle(id)} — ${BRAND_NAME}`)
     },
   )
 
@@ -44,6 +48,16 @@ describe('legal pages', () => {
     expect(screen.getByText(/sent to the configured LLM provider/)).toBeTruthy()
     expect(screen.getByText(/Payments through Stripe/)).toBeTruthy()
     expect(screen.getByText(/90 days/)).toBeTruthy()
+    expect(screen.getByText(/Bitbucket Cloud \(Atlassian\)/)).toBeTruthy()
+    expect(screen.getByText(/GitLab\. Repository access, merge requests/)).toBeTruthy()
+    expect(screen.getByText('Sign-in session records: 30 days from sign-in.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        /Invoice retention follows the mock jurisdiction and is confirmed by counsel before live/,
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText(/EU-US Data Privacy Framework/)).toBeTruthy()
+    expect(screen.getByText(/hosting provider.s country/)).toBeTruthy()
     expect(screen.getByText(/Art\. 6\(1\)\(b\)/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'California (CCPA/CPRA)' })).toBeTruthy()
   })
@@ -60,25 +74,36 @@ describe('legal pages', () => {
     expect(screen.getByText(/Product Liability Act/)).toBeTruthy()
     expect(screen.getByText(/Statutory rights of consumers are not limited/)).toBeTruthy()
     expect(screen.getAllByText(/renews automatically/).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Text version 2026-11-28/)).toBeTruthy()
+    expect(screen.getByText(/Text version 2026-12-12/)).toBeTruthy()
+    expect(screen.getByText(/lasts 12 months from the moment it is granted/)).toBeTruthy()
+    expect(screen.getByText(/fees paid in the 12 months before the claim/)).toBeTruthy()
+    expect(screen.queryByText(/custom_text/)).toBeNull()
+    const withdrawalSection = screen.getByRole('heading', {
+      name: 'Consumers: 14-day right of withdrawal',
+    }).nextElementSibling
+    expect(withdrawalSection).toBeInstanceOf(HTMLElement)
+    const withdrawalCopy = within(withdrawalSection as HTMLElement)
+    expect(withdrawalCopy.getByText(/We keep the used part/)).toBeTruthy()
+    expect(withdrawalCopy.getByText(/return the unspent remainder/)).toBeTruthy()
+    expect(withdrawalCopy.getByText(/spent in full/)).toBeTruthy()
     expect(screen.getByText(/I ask you to start the service immediately/)).toBeTruthy()
     expect(screen.getByText(/I allow this amount to be charged/)).toBeTruthy()
     expect(screen.getByText(/Save the card for later top-ups/)).toBeTruthy()
     expect(screen.getByText(/The subscription renews automatically/)).toBeTruthy()
     expect(screen.getByText(/Payment confirmed/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Checkout acceptance' })).toBeTruthy()
+    const origin = window.location.origin
     expect(screen.getByRole('link', { name: 'Terms of Service' }).getAttribute('href')).toBe(
-      '/legal/terms',
+      `${origin}/legal/terms`,
     )
     const refundLinks = screen.getAllByRole('link', { name: 'Refund & Cancellation Policy' })
-    expect(refundLinks.length).toBeGreaterThan(0)
-    for (const link of refundLinks) {
-      expect(link.getAttribute('href')).toBe('/legal/refund')
-    }
+    expect(refundLinks.map((link) => link.getAttribute('href')).sort()).toEqual(
+      ['/legal/refund', `${origin}/legal/refund`].sort(),
+    )
     const withdrawalLinks = screen.getAllByRole('link', { name: 'right of withdrawal' })
     expect(withdrawalLinks.length).toBeGreaterThanOrEqual(2)
     for (const link of withdrawalLinks) {
-      expect(link.getAttribute('href')).toBe('/legal/withdrawal')
+      expect(link.getAttribute('href')).toMatch(/\/legal\/withdrawal$/)
     }
   })
 
@@ -114,6 +139,8 @@ describe('legal pages', () => {
     expect(screen.getByText('GitHub')).toBeTruthy()
     expect(screen.getByText('Stripe')).toBeTruthy()
     expect(screen.getByText(/api\.eurouter\.ai/)).toBeTruthy()
+    expect(screen.getByText('Bitbucket Cloud (Atlassian)')).toBeTruthy()
+    expect(screen.getByText('GitLab')).toBeTruthy()
     expect(screen.getByText('Course virtual private server')).toBeTruthy()
     expect(screen.getAllByText(/pull request diff/).length).toBeGreaterThan(0)
     expect(screen.getByText(/Hetzner Cloud is not this host/)).toBeTruthy()

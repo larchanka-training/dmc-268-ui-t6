@@ -103,6 +103,17 @@ describe('LoginPage.module.css', () => {
     expect(declarations('.form')).not.toMatch(/pointer-events|visibility/)
   })
 
+  it('gives the legal links the design-system focus ring', () => {
+    expect(declarations('.legal a:focus-visible')).toContain('outline: 2px solid var(--rv-link);')
+    expect(declarations('.legal a:focus-visible')).toContain('outline-offset: 2px;')
+    expect(declarations('.legal a:focus-visible')).toContain('border-radius: var(--rv-radius-xs);')
+  })
+
+  it('keeps the legal links in flow under the form', () => {
+    expect(declarations('.legal')).toContain('margin-top: auto;')
+    expect(declarations('.legal')).not.toContain('position:')
+  })
+
   it('shows the block at once under reduced motion', () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{ \.form \{ animation: none; \} \}/,

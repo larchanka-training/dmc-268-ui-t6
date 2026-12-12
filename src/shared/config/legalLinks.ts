@@ -13,37 +13,25 @@ export const LEGAL_PAGE_PATHS = [
 
 export type LegalPageId = (typeof LEGAL_PAGE_PATHS)[number]['id']
 
-/** The landing origin that serves /docs, so legal links stay on that host. */
+/** The landing origin. Docs and the legal pages share that host (`docs/CICD.md` §4.2). */
 export function landingOriginFromDocsUrl(docsUrl: string): string {
-  const url = new URL(docsUrl)
-  url.hash = ''
-  url.search = ''
-  url.pathname = url.pathname.replace(/\/docs\/?$/, '') || '/'
-  if (url.pathname !== '/' && url.pathname.endsWith('/')) {
-    url.pathname = url.pathname.slice(0, -1)
-  }
-  return url.href.endsWith('/') ? url.href.slice(0, -1) : url.href
+  return new URL(docsUrl).origin
 }
 
 export function legalPageHref(docsUrl: string, path: string): string {
   return `${landingOriginFromDocsUrl(docsUrl)}${path}`
 }
 
+const LEGAL_PAGE_LABEL_KEYS = {
+  impressum: 'layout.legal.impressum',
+  privacy: 'layout.legal.privacy',
+  terms: 'layout.legal.terms',
+  refund: 'layout.legal.refund',
+  cookies: 'layout.legal.cookies',
+  withdrawal: 'layout.legal.withdrawal',
+  dpa: 'layout.legal.dpa',
+} as const satisfies Record<LegalPageId, string>
+
 export function legalPageLabel(t: TFunction, id: LegalPageId): string {
-  switch (id) {
-    case 'impressum':
-      return t('layout.legal.impressum')
-    case 'privacy':
-      return t('layout.legal.privacy')
-    case 'terms':
-      return t('layout.legal.terms')
-    case 'refund':
-      return t('layout.legal.refund')
-    case 'cookies':
-      return t('layout.legal.cookies')
-    case 'withdrawal':
-      return t('layout.legal.withdrawal')
-    case 'dpa':
-      return t('layout.legal.dpa')
-  }
+  return t(LEGAL_PAGE_LABEL_KEYS[id])
 }

@@ -24,3 +24,11 @@ export function legalPageTitle(id: LegalPageId): string {
   if (!page) return 'Legal'
   return page.title
 }
+
+export function legalPagePath(id: LegalPageId): string {
+  const page = LEGAL_PAGES.find((item) => item.id === id)
+  if (!page) {
+    throw new Error(`Unknown legal page: ${id}`)
+  }
+  return page.path
+}

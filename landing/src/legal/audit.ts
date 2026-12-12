@@ -79,11 +79,6 @@ export const STORAGE_AUDIT: readonly StorageEntry[] = [
   },
 ]
 
-/** True only when a non-essential cookie is in the audit. Storage that is not a cookie does not count. */
-export function needsCookieBanner(entries: readonly StorageEntry[]): boolean {
-  return entries.some((entry) => entry.kind === 'cookie' && !entry.essential)
-}
-
 export interface Subprocessor {
   name: string
   role: string
@@ -100,6 +95,16 @@ export const SUBPROCESSORS: readonly Subprocessor[] = [
     name: 'GitHub',
     role: 'Sign-in, repository access, pull requests and webhooks.',
     data: 'GitHub numeric id, login, name and avatar URL; repository metadata; pull request diffs and file contents needed for a review.',
+  },
+  {
+    name: 'Bitbucket Cloud (Atlassian)',
+    role: 'Repository access, pull requests and webhooks, when the workspace connects Bitbucket.',
+    data: 'Pull request diffs, file contents and comments needed for a review.',
+  },
+  {
+    name: 'GitLab',
+    role: 'Repository access, merge requests and webhooks, when the workspace connects GitLab.',
+    data: 'Merge request diffs, file contents and comments needed for a review.',
   },
   {
     name: 'Stripe',

@@ -1,18 +1,23 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
-import { STORAGE_AUDIT, SUBPROCESSORS, needsCookieBanner } from '../legal/audit'
+import { BRAND_NAME } from '../brand'
+import { STORAGE_AUDIT, SUBPROCESSORS } from '../legal/audit'
 import type { LegalPageId } from '../legal/catalog'
-import { legalPageTitle } from '../legal/catalog'
+import { legalPagePath, legalPageTitle } from '../legal/catalog'
 import {
-  CHECKOUT_ACCEPTANCE_MESSAGE,
+  checkoutAcceptanceMessage,
   CONSENT_TEXTS,
   CONSENT_VERSION,
-  POST_PAYMENT_CONFIRMATION,
+  postPaymentConfirmation,
 } from '../legal/consents'
 import { DEMO_NOTICE, SELLER, sellerAddress } from '../legal/seller'
 import styles from './LegalDocument.module.css'
 
 export function LegalDocument({ id }: { id: LegalPageId }) {
+  useEffect(() => {
+    document.title = `${legalPageTitle(id)} — ${BRAND_NAME}`
+  }, [id])
+
   return (
     <article className={styles.page}>
       <div className="container">
@@ -21,35 +26,48 @@ export function LegalDocument({ id }: { id: LegalPageId }) {
         </p>
         <h1>{legalPageTitle(id)}</h1>
         {pageBody(id)}
-        {needsCookieBanner(STORAGE_AUDIT) ? (
-          <dialog open aria-label="Cookie consent" className={styles.banner}>
-            <p>An optional cookie is in use. Accept it only if you want that cookie.</p>
-          </dialog>
-        ) : null}
       </div>
     </article>
   )
 }
 
+const PAGE_BODY: Record<LegalPageId, () => ReactNode> = {
+  impressum: () => <Impressum />,
+  privacy: () => <Privacy />,
+  terms: () => <Terms />,
+  refund: () => <Refund />,
+  cookies: () => <Cookies />,
+  withdrawal: () => <Withdrawal />,
+  dpa: () => <Dpa />,
+}
+
 function pageBody(id: LegalPageId): ReactNode {
-  switch (id) {
-    case 'impressum':
-      return <Impressum />
-    case 'privacy':
-      return <Privacy />
-    case 'terms':
-      return <Terms />
-    case 'refund':
-      return <Refund />
-    case 'cookies':
-      return <Cookies />
-    case 'withdrawal':
-      return <Withdrawal />
-    case 'dpa':
-      return <Dpa />
-    default:
-      return null
+  return PAGE_BODY[id]()
+}
+
+/** Renders a consent string, turning Stripe markdown links into anchors. */
+function LinkedConsent({ text }: { text: string }) {
+  const nodes: ReactNode[] = []
+  const pattern = /\[([^\]]+)\]\(([^)]+)\)/g
+  let last = 0
+  for (const match of text.matchAll(pattern)) {
+    const index = match.index
+    const full = match[0]
+    const label = match[1]
+    const href = match[2]
+    if (full === undefined) continue
+    if (label !== undefined && href !== undefined) {
+      if (index > last) nodes.push(text.slice(last, index))
+      nodes.push(
+        <a key={index} href={href}>
+          {label}
+        </a>,
+      )
+    }
+    last = index + full.length
   }
+  if (last < text.length) nodes.push(text.slice(last))
+  return <p>{nodes}</p>
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -108,6 +126,13 @@ function Privacy() {
           Pull request diffs and the surrounding code, rules text and pull request metadata. That
           code is sent to the configured LLM provider so it can write the review.
         </li>
+        {SUBPROCESSORS.filter(
+          (party) => party.name === 'Bitbucket Cloud (Atlassian)' || party.name === 'GitLab',
+        ).map((party) => (
+          <li key={party.name}>
+            {party.name}. {party.role} {party.data}
+          </li>
+        ))}
         <li>
           Payments through Stripe. The card number is entered on Stripe’s pages. We store the
           payment status, the amount and a card reference, not the full card number.
@@ -132,6 +157,14 @@ function Privacy() {
           The code-structure index, when it is on, stores no source text and expires 30 days after
           it was last used.
         </li>
+        <li>Sign-in session records: 30 days from sign-in.</li>
+        <li>
+          Consent records (the text version and the time of the agreement) are kept with the
+          account. How long they must be kept is confirmed by counsel before live.
+        </li>
+        <li>
+          Invoice retention follows the mock jurisdiction and is confirmed by counsel before live.
+        </li>
         <li>Workspace records are deleted with the workspace. Tool responses stay until then.</li>
       </ul>
       <h2>Your rights</h2>
@@ -143,9 +176,10 @@ function Privacy() {
       </p>
       <h2>Transfers outside your country</h2>
       <p>
-        GitHub is established in the United States. Stripe processes payments, including in the
-        United States. The review text is sent to EUrouter at api.eurouter.ai. Where a transfer
-        leaves the EEA, it uses that provider’s own transfer mechanism.
+        GitHub and Stripe are established in the United States. A transfer to them uses the EU-US
+        Data Privacy Framework where the provider is certified, and otherwise standard contractual
+        clauses. The review text is sent to EUrouter at api.eurouter.ai. The service is hosted on
+        the course virtual private server in the hosting provider’s country.
       </p>
       <h2>California (CCPA/CPRA)</h2>
       <p>
@@ -177,6 +211,17 @@ function Terms() {
         monthly cap. You can turn auto-recharge off online. Changing the threshold, the amount, the
         cap or the card needs a new agreement.
       </p>
+      <p>
+        A top-up lasts 12 months from the moment it is granted and can pay for a fast or a deep
+        review. A bonus lasts 30 days and can pay only for a fast review. A subscription pack lasts
+        until the end of that bill’s period plus one month, and can pay for a fast or a deep review.
+        Credits are spent in this order: the subscription pack, then the bonus, then purchased
+        credits. Within one source, the grant that expires sooner is spent first; when two grants
+        expire at the same time, the one granted earlier is spent first. An unused subscription
+        remainder stays for that extra month and is spent before the next pack; after that month it
+        expires. Expiry removes only the free remainder. A part on hold expires after the hold is
+        released.
+      </p>
       <h2>AI output</h2>
       <p>
         A review is a model’s opinion of a diff. It is not a warranty that the code is correct,
@@ -193,14 +238,15 @@ function Terms() {
         in full. If there was no agreement to start immediately, the refund is the whole payment.
         Businesses, and consumers outside the EU and EEA, do not get this 14-day right. The
         instructions and the model form are on the{' '}
-        <a href="/legal/withdrawal">right of withdrawal</a> page. The refund rules are also in the{' '}
-        <a href="/legal/refund">Refund &amp; Cancellation Policy</a>.
+        <a href={legalPagePath('withdrawal')}>right of withdrawal</a> page. The refund rules are
+        also in the <a href={legalPagePath('refund')}>Refund &amp; Cancellation Policy</a>.
       </p>
       <h2>Liability</h2>
       <p>
         Nothing in these terms limits liability for intent, gross negligence, injury to life, body
         or health, or under the German Product Liability Act. Statutory rights of consumers are not
-        limited. A cap applies only to other damage and only to a business customer.
+        limited. A cap applies only to other damage and only to a business customer, and is limited
+        to the fees paid in the 12 months before the claim.
       </p>
       <h2>Agreements before payment</h2>
       <p>Text version {CONSENT_VERSION}. The same version is what a stored consent record names.</p>
@@ -215,25 +261,12 @@ function Terms() {
         ))}
       </dl>
       <h2>Checkout acceptance</h2>
-      <p>
-        Stripe Checkout shows one required checkbox,{' '}
-        <code>custom_text.terms_of_service_acceptance</code>, version {CONSENT_VERSION}:
-      </p>
-      <p>
-        I agree to the <a href="/legal/terms">Terms of Service</a> and the{' '}
-        <a href="/legal/refund">Refund &amp; Cancellation Policy</a>.
-      </p>
-      <p>{CHECKOUT_ACCEPTANCE_MESSAGE}</p>
-      <p>
-        The same checkout step links to the <a href="/legal/withdrawal">right of withdrawal</a>,
-        including the model form.
-      </p>
+      <LinkedConsent text={checkoutAcceptanceMessage(window.location.origin)} />
       <h2>Confirmation after payment</h2>
-      <p>{POST_PAYMENT_CONFIRMATION}</p>
+      <LinkedConsent text={postPaymentConfirmation(window.location.origin)} />
       <p>
         That confirmation is shown to every consumer, including a consumer outside the EU and EEA
-        who has no 14-day right of withdrawal. It links to the{' '}
-        <a href="/legal/withdrawal">right of withdrawal</a>.
+        who has no 14-day right of withdrawal.
       </p>
     </>
   )
@@ -244,7 +277,7 @@ function Refund() {
     <>
       <p>
         This policy is the public refund and cancellation text. It matches the consumer rules in the{' '}
-        <a href="/legal/terms">Terms of Service</a>.
+        <a href={legalPagePath('terms')}>Terms of Service</a>.
       </p>
       <ul>
         <li>You can cancel a subscription online at any time. It then stops renewing.</li>
@@ -257,7 +290,8 @@ function Refund() {
           ends only when the grant has been spent in full.
         </li>
         <li>
-          Instructions and a model form: <a href="/legal/withdrawal">right of withdrawal</a>.
+          Instructions and a model form:{' '}
+          <a href={legalPagePath('withdrawal')}>right of withdrawal</a>.
         </li>
       </ul>
       <p>Write to {SELLER.email} if you cannot do it from the product. The seller is fictional.</p>
@@ -304,11 +338,11 @@ function Withdrawal() {
       <h2>Widerrufsbelehrung</h2>
       <p>
         If you are a consumer with the 14-day right described in the{' '}
-        <a href="/legal/terms">Terms of Service</a>, you may withdraw that contract within 14 days
-        without giving a reason. The period starts on the day of the payment. To withdraw, tell us
-        at {SELLER.email} or at {sellerAddress()} by a clear statement, or use the model form. The
-        right survives an immediate start. We keep the used part and return the unspent remainder.
-        The right ends only when the grant for that payment has been spent in full.
+        <a href={legalPagePath('terms')}>Terms of Service</a>, you may withdraw that contract within
+        14 days without giving a reason. The period starts on the day of the payment. To withdraw,
+        tell us at {SELLER.email} or at {sellerAddress()} by a clear statement, or use the model
+        form. The right survives an immediate start. We keep the used part and return the unspent
+        remainder. The right ends only when the grant for that payment has been spent in full.
       </p>
       <h2>Muster-Widerrufsformular</h2>
       <pre className={styles.sample}>{`Muster-Widerrufsformular
@@ -362,7 +396,7 @@ function Dpa() {
       <p>
         We tell the customer before adding a subprocessor. The customer may object. We delete or
         return repository data when the workspace is deleted, subject to the retention periods in
-        the <a href="/legal/privacy">Privacy Policy</a>.
+        the <a href={legalPagePath('privacy')}>Privacy Policy</a>.
       </p>
     </>
   )

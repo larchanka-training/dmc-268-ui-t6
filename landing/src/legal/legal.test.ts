@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { CHECKOUT_ACCEPTANCE_MESSAGE, CONSENT_VERSION } from './consents'
-import { needsCookieBanner, STORAGE_AUDIT } from './audit'
+import {
+  checkoutAcceptanceMessage,
+  CONSENT_VERSION,
+  consentTextsForVersion,
+  postPaymentConfirmation,
+} from './consents'
+import { STORAGE_AUDIT } from './audit'
 import { legalPageFromPath } from './catalog'
 import { SELLER } from './seller'
 
@@ -42,35 +47,46 @@ describe('legal paths', () => {
   })
 })
 
-describe('cookie banner rule', () => {
-  it('stays off for the real audit, because the only cookie is essential', () => {
+describe('cookie audit', () => {
+  it('has no optional cookies', () => {
     expect(
       STORAGE_AUDIT.filter((entry) => entry.kind === 'cookie').map((entry) => entry.name),
     ).toEqual(['refresh_token'])
-    expect(needsCookieBanner(STORAGE_AUDIT)).toBe(false)
-  })
-
-  it('turns on when a non-essential cookie is added', () => {
-    expect(
-      needsCookieBanner([
-        ...STORAGE_AUDIT,
-        {
-          name: 'ads',
-          kind: 'cookie',
-          essential: false,
-          purpose: 'marketing',
-          lifetime: '1 year',
-        },
-      ]),
-    ).toBe(true)
+    expect(STORAGE_AUDIT.some((entry) => entry.kind === 'cookie' && !entry.essential)).toBe(false)
   })
 })
 
+const STAGING_ORIGIN = 'https://staging.dmc268-t6.axyi.ru'
+
 describe('checkout acceptance text', () => {
-  it('names Terms and the Refund Policy and fits Stripe’s 1200-character field', () => {
-    expect(CHECKOUT_ACCEPTANCE_MESSAGE).toContain('/legal/terms')
-    expect(CHECKOUT_ACCEPTANCE_MESSAGE).toContain('/legal/refund')
-    expect(CHECKOUT_ACCEPTANCE_MESSAGE.length).toBeLessThanOrEqual(1200)
-    expect(CONSENT_VERSION).toBe('2026-11-28')
+  it('uses absolute markdown links for the staging origin and fits Stripe’s 1200-character field', () => {
+    expect(checkoutAcceptanceMessage(STAGING_ORIGIN)).toBe(
+      'I agree to the [Terms of Service](https://staging.dmc268-t6.axyi.ru/legal/terms) and the [Refund & Cancellation Policy](https://staging.dmc268-t6.axyi.ru/legal/refund). This checkout links to the [right of withdrawal](https://staging.dmc268-t6.axyi.ru/legal/withdrawal), including the model form. You can turn auto-recharge off online from the product before the next charge.',
+    )
+    expect(checkoutAcceptanceMessage(STAGING_ORIGIN).length).toBeLessThanOrEqual(1200)
+  })
+
+  it('links the confirmation to withdrawal and says how to turn auto-recharge off', () => {
+    const confirmation = postPaymentConfirmation(STAGING_ORIGIN)
+    expect(confirmation).toContain(
+      '[right of withdrawal](https://staging.dmc268-t6.axyi.ru/legal/withdrawal)',
+    )
+    expect(confirmation).toContain(
+      'You can turn auto-recharge off online from the product before the next charge.',
+    )
+  })
+})
+
+describe('consent version', () => {
+  it('pins every consent text to the version, so a text edit fails until the version changes', async () => {
+    const bytes = new TextEncoder().encode(consentTextsForVersion(STAGING_ORIGIN).join('\n'))
+    const digest = await crypto.subtle.digest('SHA-256', bytes)
+    const sha256 = [...new Uint8Array(digest)]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('')
+    expect({ version: CONSENT_VERSION, sha256 }).toEqual({
+      version: '2026-12-12',
+      sha256: '038f59c9efc26b36e0e9cd024d2049870c45fe48b3ef65a4918ae80704ef6cf5',
+    })
   })
 })
