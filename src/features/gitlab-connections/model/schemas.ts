@@ -27,7 +27,6 @@ export type GitLabDiscoveredProject = z.infer<typeof GitLabDiscoveredProjectSche
 export const GitLabDiscoveryResponseSchema = z.object({
   projects: z.array(GitLabDiscoveredProjectSchema),
 })
-export type GitLabDiscoveryResponse = z.infer<typeof GitLabDiscoveryResponseSchema>
 
 export const GitLabConnectRequestSchema = z.object({
   token: GitLabTokenSchema,
@@ -39,7 +38,6 @@ export const GitLabWebhookSetupSchema = z.object({
   url: z.url(),
   secret: z.string().min(1),
 })
-export type GitLabWebhookSetup = z.infer<typeof GitLabWebhookSetupSchema>
 
 const connectionFields = {
   id: z.uuid(),
@@ -56,7 +54,6 @@ export type GitLabConnectionItem = z.infer<typeof GitLabConnectionItemSchema>
 export const GitLabConnectionListSchema = z.object({
   connections: z.array(GitLabConnectionItemSchema),
 })
-export type GitLabConnectionList = z.infer<typeof GitLabConnectionListSchema>
 
 // `webhook` is present only when GitLab did not create the hook. The secret is not
 // part of the connection list: a later GET cannot bring it back.
@@ -64,4 +61,3 @@ export const GitLabConnectResponseSchema = z.object({
   ...connectionFields,
   webhook: GitLabWebhookSetupSchema.nullable(),
 })
-export type GitLabConnectResponse = z.infer<typeof GitLabConnectResponseSchema>
