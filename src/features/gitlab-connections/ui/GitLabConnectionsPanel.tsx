@@ -46,7 +46,7 @@ interface AutomaticNotice {
 }
 
 interface GitLabPanelSession {
-  t: ReturnType<typeof useTranslation>['t']
+  t: (key: string, options?: Record<string, string>) => string
   message: ReturnType<typeof App.useApp>['message']
   modal: ReturnType<typeof App.useApp>['modal']
   queryClient: QueryClient
@@ -91,8 +91,13 @@ function useGitLabPanelSession(): GitLabPanelSession {
   const workspaceEpoch = useRef(0)
   const connections = useGitLabConnections(workspaceId)
 
+  const translate = (key: string, options?: Record<string, string>): string => {
+    const lookup = t as (phrase: string, values?: Record<string, string>) => string
+    return options === undefined ? lookup(key) : lookup(key, options)
+  }
+
   return {
-    t,
+    t: translate,
     message,
     modal,
     queryClient,
