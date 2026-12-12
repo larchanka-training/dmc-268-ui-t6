@@ -7,7 +7,8 @@
 - Run the gates before claiming done: `pnpm lint`, `pnpm check-types`,
   `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm verify:prod-bundle`
   (the last one checks the `pnpm build` output); for a change in `landing/` or
-  `docs-site/` (or in `src/`, which `docs-site` imports) also
+  `docs-site/` (or in `src/`, which `docs-site` imports, and
+  `src/shared/lib/heroGlassShader.ts`, which `landing` imports) also
   `pnpm --dir <package> check-types` and `pnpm --dir <package> build`
   (`landing` and `docs-site` also have `test`).
 - No new dependency without a line in the PR body.
@@ -80,11 +81,8 @@ No path aliases. Import another slice through its `index.ts` by relative path;
 never deep-import its internals.
 
 Exception: the dashboard mockups in `docs-site/components/dashboard/` import slice internals of
-`src/` (CSS Modules in `ui/`, `widgets/diff-viewer/lib/*`) by relative path, so the docs pictures
-use the app's own styles. They are outside FSD and only feed `pnpm --dir docs-site shots`. A
-rename in those files breaks `pnpm --dir docs-site check-types`/`build`, but a renamed CSS
-Module class does not: after changing such a file, take the docs pictures again
-(`docs-site/README.md`).
+`src/` (CSS Modules, components and `lib/*` of the app slices, and their `model/schemas` types)
+by relative path, so the docs pictures use the app's own components and styles. They are outside FSD and only feed `pnpm --dir docs-site shots`. A rename in those files breaks `pnpm --dir docs-site check-types`/`build`, but a renamed CSS Module class does not: after changing such a file, take the docs pictures again (`docs-site/README.md`).
 
 ## 3a. Design system
 

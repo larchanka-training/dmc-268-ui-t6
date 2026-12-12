@@ -65,6 +65,7 @@ CodeMirror 6. В Ant Design редактора кода нет, а CodeMirror 6 
 | `DataTable`     | `Table` с умолчаниями системы                                               |
 | `NavMenu`       | навигация бокового меню: `Menu` внутри `nav`, пункты являются ссылками      |
 | `RowButton`     | текстовая кнопка во всю строку: шапка замечания, строка пользователя        |
+| `LinkButton`    | кнопка с href и переходом без перезагрузки                                  |
 | `TraceTree`     | `Tree` для журнала шагов: моноширинный, плотный                             |
 | `ProgressSteps` | `Steps` для этапов процесса: одна отметка-кольцо на все состояния           |
 | `CodeBlock`     | блок кода или JSON моноширинным шрифтом                                     |
@@ -534,7 +535,7 @@ Storybook; не добавлять экранную логику перепис�
 | Modal, Tooltip, Alert, Skeleton, Empty, Card, message | токены                                                        |
 | MetricTooltip                                         | обёртка `Tooltip`: наведение и фокус, `Esc` закрывает antd    |
 | Popover                                               | токены и общая обёртка `InfoHint` с клавиатурным управлением  |
-| Descriptions, Collapse, Layout, Avatar, List, Result  | токены                                                        |
+| Collapse, Layout, Avatar, List, Result                | токены                                                        |
 | Typography                                            | токены и `antd.css` (радиус `code` в тексте)                  |
 | Segmented                                             | токены, `antd.css` и общая обёртка с обязательным именем      |
 | CodeBlock                                             | свой компонент и CSS Module: 12px/21px, scroll-focus 2px/link |
@@ -549,6 +550,7 @@ Storybook; не добавлять экранную логику перепис�
 | Tag                                                   | свой компонент, `Tag` из Ant Design не используется           |
 | Spin                                                  | индикатор заменён на наш `Spinner` (кольцо) через провайдер   |
 | PageLoader                                            | свой компонент, кольцо в нём — наш `Spinner`                  |
+| LinkButton                                            | свой компонент: кнопка с href и переходом без перезагрузки    |
 
 У каждого компонента из таблицы есть история в Storybook в разделе «Ant Design» или
 «Свои компоненты». Истории «Ant Design/Segmented» используют общую именованную обёртку.

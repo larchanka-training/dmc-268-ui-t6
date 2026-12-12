@@ -10,14 +10,19 @@ const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
 
 /** Canvases whose WebGL context was lost (cleanup closes it for good, as in a browser). */
 let lost: Set<HTMLCanvasElement>
+/** Shader sources passed to `shaderSource`, in order. */
+let sources: string[]
 
-/** A WebGL context that accepts every call; only `loseContext` is recorded. */
+/** A WebGL context that accepts every call; only `loseContext` and shader sources are recorded. */
 function fakeGl(canvas: HTMLCanvasElement): WebGLRenderingContext {
   const loseContext = { loseContext: () => lost.add(canvas) }
   const gl = {
     getExtension: (name: string) => (name === 'WEBGL_lose_context' ? loseContext : null),
     getProgramParameter: () => true,
     getShaderParameter: () => true,
+    shaderSource: (_shader: unknown, source: string) => {
+      sources.push(source)
+    },
   }
   return new Proxy(gl, {
     get: (target, key) => (key in target ? target[key as keyof typeof target] : () => ({})),
@@ -26,6 +31,7 @@ function fakeGl(canvas: HTMLCanvasElement): WebGLRenderingContext {
 
 beforeEach(() => {
   lost = new Set()
+  sources = []
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
@@ -87,5 +93,12 @@ describe('HeroGlass', () => {
 
     view.unmount()
     expect(wrap.querySelectorAll('canvas')).toHaveLength(0)
+  })
+
+  it('compiles the glass with the ceiling under the login form', () => {
+    render(<HeroGlass textSelector="#login-form" />)
+    const frag = sources.find((source) => /vec3\s+field\(/.test(source))
+    expect(frag).toContain('uniform vec3 uDim;')
+    expect(frag).toContain('min(col, ramp(cap))')
   })
 })

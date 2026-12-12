@@ -45,6 +45,7 @@ export const layout: Translation<typeof en> = {
     title: 'Страница не найдена',
     description: 'Такого адреса в панели нет. Проверьте ссылку или откройте список репозиториев.',
     toRepositories: 'К репозиториям',
+    availableWorkspaces: 'Или перейдите к доступным воркспейсам:',
   },
   routeOffline: 'Нет подключения к сети. Страница откроется, когда связь вернётся',
   networkOffline:

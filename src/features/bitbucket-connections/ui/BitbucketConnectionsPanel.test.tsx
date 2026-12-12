@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Workspace } from '../../../entities/user'
 import { ApiError, setMockTransport } from '../../../shared/api/client'
 import { i18n } from '../../../shared/i18n'
+import { boundLabelText } from '../../../test/boundLabel'
 import { BitbucketConnectionsPanel } from './BitbucketConnectionsPanel'
 
 const FIRST = '11111111-1111-4111-8111-111111111111'
@@ -50,6 +51,15 @@ function renderPanel(availableWorkspaces: Workspace[] = workspaces) {
 }
 
 describe('Bitbucket connections panel', () => {
+  it('binds a visible portal workspace label to the field', () => {
+    setMockTransport(() => ({ connections: [], nextCursor: null }))
+    renderPanel()
+    const workspace = screen.getByRole('combobox', {
+      name: (name) => name === 'Portal workspace',
+    })
+    expect(boundLabelText(workspace)).toBe('Portal workspace')
+  })
+
   it('switches visible controls between English and Russian without remounting', async () => {
     setMockTransport(() => ({ connections: [], nextCursor: null }))
     renderPanel()

@@ -1,7 +1,7 @@
 import { useMutationState } from '@tanstack/react-query'
 import { Alert, App, Button, Flex } from 'antd'
 import { useEffect, useMemo, useRef, useState, type FC } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import {
   UPDATE_REPOSITORY_MUTATION_KEY,
@@ -24,7 +24,9 @@ import { useRepositoryAccessRefresh } from './lib/useRepositoryAccessRefresh'
 export const RepositoriesPage: FC = () => {
   const { message } = App.useApp()
   const { t } = useTranslation()
+  const location = useLocation()
   const navigate = useNavigate()
+  const focusTitle = Boolean((location.state as { focusTitle?: boolean } | null)?.focusTitle)
   const loginWithGitHub = useAuthStore((state) => state.loginWithGitHub)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const { data: me } = useMe(isAuthenticated)
@@ -54,6 +56,11 @@ export const RepositoriesPage: FC = () => {
   const accessRefreshStatus = useRepositoryAccessRefresh(refetch)
   const statusRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focusTitle) {
+      headingRef.current?.focus()
+    }
+  }, [focusTitle])
   const { announcement: accessRefreshMessage } = resolveAccessRefreshPresentation(
     accessRefreshStatus,
     isFetching,

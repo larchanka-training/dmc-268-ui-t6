@@ -4,6 +4,8 @@ description: Access, stored data, cost and fixes for common problems.
 icon: CircleQuestionMark
 ---
 
+import { StatusBadge } from '@/components/status-badge'
+
 ## Access and data
 
 ### Which access does Reviewer need?
@@ -151,6 +153,13 @@ where the app is installed are separate ones. The current workspace is shown abo
 in the sidebar. If you have more than one, click it and pick another. The choice is kept in this
 browser. It does not filter runs or repositories: those pages still show everything you can access.
 
+### What happens when a workspace is deleted?
+
+Deleting a workspace in **Settings** clears the data the dashboard has loaded and takes you back
+to **Repositories**. If you open a direct link to a run, repository, or workspace page that no
+longer exists, the dashboard shows a 404 screen with buttons to switch directly to any remaining
+workspace (or back to **Repositories**).
+
 ## Troubleshooting
 
 ### Reviewer seems to be down
@@ -210,6 +219,7 @@ Check these in order:
 | `verification_context_overflow`, `verification_invalid_output`, `verification_unavailable`, `verification_budget_exceeded`, `verification_deadline_exceeded` | The second check of the findings failed, so no findings are posted. `verification_unavailable` is retried automatically, up to 3 attempts. Otherwise restart the run, or split the pull request if it fails again. |
 | `deadline_exceeded` | The run took too long. Restart it. |
 | `github_forbidden` | The GitHub App lost access to the repository. Check the installation. |
+| `bitbucket_request_budget_exceeded`, `bitbucket_response_budget_exceeded` | Mandatory Bitbucket Cloud reads exceeded the per-attempt HTTP request or response-size budget. Split a large pull request. <StatusBadge /> Soon: when the budget is reached only while loading optional repository context, the run completes and adds an `Ограничение контекста` note to the summary — see [The review shows a Bitbucket context limit note](/faq#the-review-shows-a-bitbucket-context-limit-note). |
 
 Temporary model and GitHub errors are retried automatically. If every attempt fails, restart the
 run later.
@@ -245,8 +255,10 @@ split the pull request to have them checked.
 The section shows `(список не показывается: имена файлов в этом ревью скрыты)` when Reviewer
 checked at least one file and the pull request also changes a file that is not reviewed: a lock
 file, build output or a file that matches `review-ignore` in your [rules file](/rules-file).
-Reviewer keeps the names of such files out of the review, so it hides the whole list. It also
-hides the list when it has no reliable record of what the run covered.
+Reviewer keeps the names of such files out of the review, so it hides the whole list.
+<StatusBadge /> Soon: lock files and build output will stop hiding the list; only a
+`review-ignore` match will. Reviewer also hides the list when it has no reliable record of what the
+run covered.
 
 With no checked files the section shows `(none)`. If every changed file is excluded, there is no
 review body at all: the run is [skipped](/faq#a-run-was-skipped).
@@ -254,10 +266,56 @@ review body at all: the run is [skipped](/faq#a-run-was-skipped).
 The list shows the files with a text diff. A file that the model did not get in full can be in it
 too: what was not checked is named under **What to check:**.
 
+### What do Risk Score and What changed mean?
+
+Every posted review starts with an Executive summary block containing the verdict and **Risk Score**,
+optionally followed by **What changed** (`**What changed** (автоописание, не замечание):`) and
+**What to check**.
+
+**Risk Score** is calculated by Reviewer itself from the verdict and check coverage — it is not
+scored by the AI model, and binary or policy-excluded files do not raise the score (skipped and
+failed runs do not post a review body):
+
+- **High**: the verdict is `blocking` (at least one `critical` or `high` finding).
+- **Medium**: the verdict is `attention` (`medium` or `low` findings), a `summary-only` run, or an
+  incomplete review (`partial` coverage or any check-coverage gap — such as unchecked permitted
+  files, unsupported paths, unresolved file identity, unavailable classification, unknown paths, or
+  an incomplete file list).
+- **Low**: the verdict is `clean` with complete coverage (all permitted files checked), or a run with
+  no findings/verdict where nothing hindered coverage and only binary or policy-excluded files
+  remained.
+
+**What changed** is a brief auto-generated summary of what the pull request changes, not a review
+finding. It does not affect severity counts or the verdict. It is shortened or left out when the
+summary block would get too long, and left out when no summary was produced.
+
+### Why does a review say a file name is hidden?
+
+When Reviewer cannot safely name a changed file — its path is not supported, or a rename or copy
+could not be traced to its original name — it does not publish the name. Under **What to check:**
+such files appear only as a count, for example `Не проверено — неподдерживаемый путь` (unsupported
+path) or `Не проверено — не установлена идентичность файла` (file identity not established).
+
+A finding on such a file still counts toward severity totals and the verdict, but in the review body
+it appears only as `Находка (имя файла скрыто, <severity>)` (file name hidden), without file path,
+line number, title or explanation. The exact path of such a file is also replaced with
+`имя файла скрыто` in findings on other files and in the **What changed** text. Names of files
+excluded by `review-ignore` are handled differently: see
+[Checked files says the list is not shown](/faq#checked-files-says-the-list-is-not-shown).
+
 ### My rules change did nothing
 
 Rules are read from the base commit, so merge the change first. Rules in plain words guide the
 model; they do not guarantee a finding wherever they apply.
+
+### The review shows a Bitbucket context limit note
+
+<StatusBadge /> For Bitbucket Cloud pull requests, each attempt enforces per-attempt HTTP request and response-size budgets, with a separate tighter cap on optional repository context (for example, up to 400 of the 800 per-attempt HTTP requests). When the optional-context budget is reached while loading repository trees, related files, or RAG context, Reviewer does not fail the run: it completes the review using the diff and any extra context already collected, and adds an `**Ограничение контекста:**` line to the review summary ending with `Часть дополнительного контекста репозитория в ревью не попала.` after one (or both) of these sentences:
+
+- `Лимит запросов к Bitbucket для ревью исчерпан.` — the optional-context HTTP request limit was reached (`bitbucket_request_budget_exceeded`).
+- `Исчерпан бюджет ответов Bitbucket для одного прогона.` — the optional-context response byte budget was reached (`bitbucket_response_budget_exceeded`).
+
+If the per-attempt budget is reached while reading mandatory pull request data (metadata, commits, diff, or `.review/rules.md`), the run fails instead — see [A run failed](/faq#a-run-failed). To avoid hitting these limits, split large pull requests.
 
 ### A page says there is no network connection
 

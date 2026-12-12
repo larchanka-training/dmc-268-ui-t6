@@ -216,6 +216,8 @@ async function main() {
         deviceScaleFactor: MOCK_SCALE,
         colorScheme: 'dark',
         reducedMotion: 'reduce',
+        timezoneId: 'UTC',
+        locale: 'en-US',
       })
       await page.goto(`${baseUrl}/mockups/${shot.name}`, { waitUntil: 'networkidle' })
       // The mockups render on the client and then set data-mock-ready on <body> (mock-screen.tsx);

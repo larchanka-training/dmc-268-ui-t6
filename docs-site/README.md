@@ -21,8 +21,9 @@ pnpm --dir docs-site build         # static export to docs-site/out
 - Search is static: `app/api/search` writes the index at build time, the browser searches it.
 - Dashboard pictures are plain images in `public/screens/*.webp`, shown by
   `components/mockups/` with their sizes from `components/mockups/screens.json`; a click opens
-  them zoomed in. They are shot from the `/docs/mockups/*` pages, which render the real app
-  components from `components/dashboard/` (not indexed, no docs page links to them).
+  them zoomed in (on mobile viewports `<= 768px`, wide pictures open in a 1:1 pannable `<dialog>`).
+  They are shot from the `/docs/mockups/*` pages, which render the real app components from
+  `components/dashboard/` (not indexed, no docs page links to them).
 - Colors and fonts follow `landing/src/styles/global.css`. The site is dark only.
 - Fumadocs packages are pinned to exact versions: `app/global.css` overrides some of their
   internal classes, so an update needs a look at every page in a browser (desktop and 390px).
@@ -103,8 +104,8 @@ The full rule is in [api `docs/CONTRIBUTING.md` §8](https://github.com/larchank
   `src/` that the mockups import is renamed or moved; a renamed CSS Module class still requires
   re-shooting, see [Dashboard pictures](#dashboard-pictures).
 - The mockups in `components/dashboard/` import internals of `src/` slices (CSS Modules,
-  `widgets/diff-viewer/lib/*`); this exception to the FSD rule is written in
-  `.agents/rules/frontend.md` §3.
+  components and `lib/*` of the app slices, and their `model/schemas` types); this exception to the
+  FSD rule is written in `.agents/rules/frontend.md` §3.
 
 ## Deploy
 
