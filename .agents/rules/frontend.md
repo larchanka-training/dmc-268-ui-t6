@@ -7,9 +7,10 @@
 - Run the gates before claiming done: `pnpm lint`, `pnpm check-types`,
   `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm verify:prod-bundle`
   (the last one checks the `pnpm build` output); for a change in `landing/` or
-  `docs-site/` (or in `src/`, which `docs-site` imports) also
+  `docs-site/` (or in `src/`, which `docs-site` imports, and
+  `src/shared/lib/heroGlassShader.ts`, which `landing` imports) also
   `pnpm --dir <package> check-types` and `pnpm --dir <package> build`
-  (`landing` also has `test`).
+  (`landing` and `docs-site` also have `test`).
 - No new dependency without a line in the PR body.
 - Never edit files owned by another open PR without a comment there.
 - User docs (`docs-site/content/docs/`) follow
@@ -27,20 +28,20 @@
 
 <!-- SYNC: commands table mirrored in AGENTS.md § Commands — change both together -->
 
-| Task         | Command                                                     | Source         |
-| ------------ | ----------------------------------------------------------- | -------------- |
-| Install      | `pnpm install` (bootstrap pnpm once: `npm install -g pnpm`) | `package.json` |
-| Dev server   | `pnpm dev`                                                  | `package.json` |
-| Lint         | `pnpm lint`                                                 | `package.json` |
-| Format       | `pnpm format`                                               | `package.json` |
-| Format check | `pnpm format:check`                                         | `package.json` |
-| Typecheck    | `pnpm check-types`                                          | `package.json` |
-| Test         | `pnpm test`                                                 | `package.json` |
-| Build        | `pnpm build`                                                | `package.json` |
-| Bundle check | `pnpm verify:prod-bundle` (after `pnpm build`)              | `package.json` |
-| Storybook    | `pnpm storybook` (static build: `pnpm build-storybook`)     | `package.json` |
-| Landing      | `pnpm --dir landing check-types`, `test`, `build`           | `landing/`     |
-| Docs site    | `pnpm --dir docs-site check-types`, `build` (`dev` to edit) | `docs-site/`   |
+| Task         | Command                                                             | Source         |
+| ------------ | ------------------------------------------------------------------- | -------------- |
+| Install      | `pnpm install` (bootstrap pnpm once: `npm install -g pnpm`)         | `package.json` |
+| Dev server   | `pnpm dev`                                                          | `package.json` |
+| Lint         | `pnpm lint`                                                         | `package.json` |
+| Format       | `pnpm format`                                                       | `package.json` |
+| Format check | `pnpm format:check`                                                 | `package.json` |
+| Typecheck    | `pnpm check-types`                                                  | `package.json` |
+| Test         | `pnpm test`                                                         | `package.json` |
+| Build        | `pnpm build`                                                        | `package.json` |
+| Bundle check | `pnpm verify:prod-bundle` (after `pnpm build`)                      | `package.json` |
+| Storybook    | `pnpm storybook` (static build: `pnpm build-storybook`)             | `package.json` |
+| Landing      | `pnpm --dir landing check-types`, `test`, `build`                   | `landing/`     |
+| Docs site    | `pnpm --dir docs-site check-types`, `test`, `build` (`dev` to edit) | `docs-site/`   |
 
 `pnpm-lock.yaml` is committed; `packageManager` is pinned in `package.json`; Node
 ≥ 22.22.0 is required (`engines` in `package.json`).
@@ -80,11 +81,8 @@ No path aliases. Import another slice through its `index.ts` by relative path;
 never deep-import its internals.
 
 Exception: the dashboard mockups in `docs-site/components/dashboard/` import slice internals of
-`src/` (CSS Modules in `ui/`, `widgets/diff-viewer/lib/*`) by relative path, so the docs pictures
-use the app's own styles. They are outside FSD and only feed `pnpm --dir docs-site shots`. A
-rename in those files breaks `pnpm --dir docs-site check-types`/`build`, but a renamed CSS
-Module class does not: after changing such a file, take the docs pictures again
-(`docs-site/README.md`).
+`src/` (CSS Modules, components and `lib/*` of the app slices, and their `model/schemas` types)
+by relative path, so the docs pictures use the app's own components and styles. They are outside FSD and only feed `pnpm --dir docs-site shots`. A rename in those files breaks `pnpm --dir docs-site check-types`/`build`, but a renamed CSS Module class does not: after changing such a file, take the docs pictures again (`docs-site/README.md`).
 
 ## 3a. Design system
 
@@ -181,6 +179,8 @@ Tests for UI code, on top of §5:
 ## 5. Testing
 
 - Co-located: `src/**/*.test.{ts,tsx}` next to the code it tests.
+- `docs-site/scripts/*.test.mjs` run on Node's built-in runner (`pnpm --dir docs-site test`), not
+  Vitest; add a new file to `docs-site/package.json`'s `test` script.
 - `setupFiles: src/test/setup.ts`; no `globals` — import explicitly:
   `import { describe, it, expect } from 'vitest'`.
 - `afterEach(() => { cleanup() })` in every component test file.

@@ -12,10 +12,12 @@ import {
   RoutedRepositorySettingsPage,
   RoutedAnalyticsPage,
   RoutedAuditPage,
+  RoutedNotFoundPage,
   RoutedPlaygroundPage,
   RoutedReviewRedirectPage,
   RoutedRunDetailPage,
   RoutedRunsPage,
+  RoutedWorkspaceSettingsPage,
 } from './layouts'
 
 export function createRoutes() {
@@ -78,6 +80,10 @@ export function createRoutes() {
                   element: <RoutedPlaygroundPage />,
                 },
                 {
+                  path: '/settings',
+                  element: <RoutedWorkspaceSettingsPage />,
+                },
+                {
                   path: '/review',
                   element: (
                     <Suspense fallback={<PageFallback />}>
@@ -85,11 +91,11 @@ export function createRoutes() {
                     </Suspense>
                   ),
                 },
+                {
+                  path: '*',
+                  element: <RoutedNotFoundPage />,
+                },
               ],
-            },
-            {
-              path: '*',
-              element: <Navigate replace to="/repositories" />,
             },
           ],
         },

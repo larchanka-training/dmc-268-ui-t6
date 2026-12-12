@@ -4,6 +4,12 @@
   margin-block: 12px;
 }
 
+.workspaceSelect:global(.ant-form-inline) :global(.ant-form-item) {
+  width: 100%;
+  max-width: 100%;
+  margin-inline-end: 0;
+}
+
 .workspaceSelectControl {
   width: 100%;
 }

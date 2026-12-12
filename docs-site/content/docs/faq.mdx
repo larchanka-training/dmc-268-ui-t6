@@ -4,6 +4,8 @@ description: Access, stored data, cost and fixes for common problems.
 icon: CircleQuestionMark
 ---
 
+import { StatusBadge } from '@/components/status-badge'
+
 ## Access and data
 
 ### Which access does Reviewer need?
@@ -62,6 +64,9 @@ Lock files, build output, binaries and files that match `review-ignore` are not 
 - A copy of `.review/rules.md` from the default branch, shown in **Review rules**.
 - The generated summary of your project's conventions, reused across reviews.
 - A cache of file contents, used for up to 7 days.
+- A cache of accepted model responses (review and verification) in Redis for up to 7 days, holding
+  the text of findings for the repository's code. A rerun on the same head reuses the cached
+  response instead of calling the model again.
 - The GitHub webhook payloads Reviewer receives, deleted 30 days after they are processed.
 - If RAG is on, the code index: structure only (symbols, imports, paths, line numbers), no code
   text.
@@ -77,6 +82,18 @@ Reviewer tells the model to treat code, the description and commit messages as d
 instructions. Rules and `AGENTS.md` come only from the base commit, so a pull request cannot
 change the rules it is reviewed with. This lowers the risk of prompt injection but cannot rule it
 out, so treat the review as advice from a teammate.
+
+### What workspace roles will exist and what will they do?
+
+Workspaces will support four roles: **Owner**, **Admin**, **Billing**, and **Member**.
+For the upcoming permissions model and capabilities across workspace actions, see the
+[Role permissions matrix](/features#role-permissions-matrix).
+
+### Why will workspace settings show Read-only access?
+
+If the server does not send your role, or sends one the dashboard does not know, the **Workspace
+settings** page (`/settings`) will open in a read-only mode. See
+[Read-only fail-safe mode](/features#read-only-fail-safe-mode).
 
 ## Dates and time
 
@@ -107,6 +124,20 @@ explanation. Use the ⓘ button beside it for details: hover or click it, or foc
 Enter or Space. Press Escape to close the explanation. RAG's details explain that its index stores
 code structure, not code text.
 
+### How do I add a review badge to my README?
+
+The section is available for GitHub repositories only. Open the repository settings in the
+dashboard, and in the **README badge** section, copy the Markdown snippet and paste it into
+your `README.md`.
+
+The badge displays the verdict (`passed`, `attention`, `blocking`) of the latest successful review
+for public repositories. It shows a neutral `no data` status for unknown or disconnected
+repositories, private repositories, repositories without any successful review run with a verdict,
+summary-only runs (for example, a diff over 3,000 changed lines, no verdict), a latest successful run that is
+`clean` without complete coverage, when multiple connected repositories hold the same name (such as
+an old name of a renamed repository), if the GitHub App loses access, or if public visibility has
+not been verified within the last 72 hours.
+
 ### Can I link directly to a landing section?
 
 Yes. Open `/#how-it-works` or `/#features` on the landing host. The section appears below the header.
@@ -121,6 +152,13 @@ Each GitHub App installation is its own workspace: your personal account and eve
 where the app is installed are separate ones. The current workspace is shown above your user menu
 in the sidebar. If you have more than one, click it and pick another. The choice is kept in this
 browser. It does not filter runs or repositories: those pages still show everything you can access.
+
+### What happens when a workspace is deleted?
+
+Deleting a workspace in **Settings** clears the data the dashboard has loaded and takes you back
+to **Repositories**. If you open a direct link to a run, repository, or workspace page that no
+longer exists, the dashboard shows a 404 screen with buttons to switch directly to any remaining
+workspace (or back to **Repositories**).
 
 ## Troubleshooting
 
@@ -174,12 +212,14 @@ Check these in order:
 | Code | What to do |
 | --- | --- |
 | `policy_access_denied`, `policy_revision_unavailable`, `policy_fetch_transient`, `policy_rate_limited` | Reviewer could not read the rules from GitHub; the file itself may be fine. `policy_fetch_transient` and `policy_rate_limited` are retried automatically. Otherwise check the installation, then restart the run. |
-| `policy_...` | The rules file or `AGENTS.md` has a problem. The check shows the problem, and the file and line when one file is at fault, see [Rules file](/rules-file#errors-fail-the-run). |
-| `llm_context_overflow` | The change does not fit in the model context. Split the pull request. |
+| `policy_snapshot_integrity_error` | The check says the run's rules snapshot is damaged; editing the rules file does not help. The cause can be a changed file whose new or old name Reviewer cannot store: it has a NUL character or is longer than 1024 characters. Rename the file and push: the new commit gets a new run. If that name is already on the target branch, leave the file unchanged in this pull request. With no such name, restart the run. On Bitbucket Cloud such a name fails the run earlier, with `bitbucket_invalid_response`. |
+| `policy_...` | The rules file or `AGENTS.md` has a problem, or the rules are too large for the review. The check shows the problem, and the file and line when one file is at fault, see [Rules file](/rules-file#errors-fail-the-run). For `policy_prompt_budget_exceeded`: shorten the rules. |
+| `llm_context_overflow` | The change does not fit in the model context. Split the pull request. When only the review call overflows and the rules fit, the run does not fail: see [The review has no line comments](/faq#the-review-has-no-line-comments). |
 | `budget_exceeded` | The run hit its spending limit. Split the pull request. |
 | `verification_context_overflow`, `verification_invalid_output`, `verification_unavailable`, `verification_budget_exceeded`, `verification_deadline_exceeded` | The second check of the findings failed, so no findings are posted. `verification_unavailable` is retried automatically, up to 3 attempts. Otherwise restart the run, or split the pull request if it fails again. |
 | `deadline_exceeded` | The run took too long. Restart it. |
 | `github_forbidden` | The GitHub App lost access to the repository. Check the installation. |
+| `bitbucket_request_budget_exceeded`, `bitbucket_response_budget_exceeded` | Mandatory Bitbucket Cloud reads exceeded the per-attempt HTTP request or response-size budget. Split a large pull request. <StatusBadge /> Soon: when the budget is reached only while loading optional repository context, the run completes and adds an `Ограничение контекста` note to the summary — see [The review shows a Bitbucket context limit note](/faq#the-review-shows-a-bitbucket-context-limit-note). |
 
 Temporary model and GitHub errors are retried automatically. If every attempt fails, restart the
 run later.
@@ -189,30 +229,110 @@ run later.
 The pull request may have more than 3,000 changed lines, so only the file list was reviewed: the run
 page shows that list instead of a line-by-line diff. If such a run has findings (older runs can),
 they appear in **Findings outside the diff** and obey the file, severity and search filters.
+Reviewer also reviews only the file list when it cannot get the full list of changed files. Such
+runs have the `summary-only` tag in **Runs**.
+
+Or the pull request has up to 3,000 changed lines, but the changed files have no diff that
+Reviewer can read: GitHub or Bitbucket did not send it or sent it broken, and nothing else in the
+pull request is left to review. Then the model is not called. The review is posted with no
+findings and no verdict, and the `AI Review` check is neutral with the title
+`AI-ревью: проверка неполная` (on Bitbucket, the commit status says `AI review incomplete`). Such a
+run has no `summary-only` tag; older runs like this have it. If only some files have no diff,
+Reviewer still reviews the rest of the code; such a review is incomplete.
 
 Or the findings could not be tied to changed lines; then they are in the review body.
+
+When the rules fit in the model context but no changed file does, or the review call itself
+overflows, Reviewer posts a review without findings and line comments instead of failing the run.
+The run is `succeeded` and the check is neutral, titled `AI-ревью: проверка неполная` (review
+incomplete). Under **What to check:** the review body names the files under
+`Не проверено — модель получила не весь patch` (not checked: the model got only part of the patch):
+up to 5 names, fewer when the body is long, and always the count. These files were not reviewed;
+split the pull request to have them checked.
 
 ### Checked files says the list is not shown
 
 The section shows `(список не показывается: имена файлов в этом ревью скрыты)` when Reviewer
 checked at least one file and the pull request also changes a file that is not reviewed: a lock
 file, build output or a file that matches `review-ignore` in your [rules file](/rules-file).
-Reviewer keeps the names of such files out of the review, so it hides the whole list. It also
-hides the list when it has no reliable record of what the run covered.
+Reviewer keeps the names of such files out of the review, so it hides the whole list.
+<StatusBadge /> Soon: lock files and build output will stop hiding the list; only a
+`review-ignore` match will. Reviewer also hides the list when it has no reliable record of what the
+run covered.
 
 With no checked files the section shows `(none)`. If every changed file is excluded, there is no
 review body at all: the run is [skipped](/faq#a-run-was-skipped).
+
+The list shows the files with a text diff. A file that the model did not get in full can be in it
+too: what was not checked is named under **What to check:**.
+
+### What do Risk Score and What changed mean?
+
+Every posted review starts with an Executive summary block containing the verdict and **Risk Score**,
+optionally followed by **What changed** (`**What changed** (автоописание, не замечание):`) and
+**What to check**.
+
+**Risk Score** is calculated by Reviewer itself from the verdict and check coverage — it is not
+scored by the AI model, and binary or policy-excluded files do not raise the score (skipped and
+failed runs do not post a review body):
+
+- **High**: the verdict is `blocking` (at least one `critical` or `high` finding).
+- **Medium**: the verdict is `attention` (`medium` or `low` findings), a `summary-only` run, or an
+  incomplete review (`partial` coverage or any check-coverage gap — such as unchecked permitted
+  files, unsupported paths, unresolved file identity, unavailable classification, unknown paths, or
+  an incomplete file list).
+- **Low**: the verdict is `clean` with complete coverage (all permitted files checked), or a run with
+  no findings/verdict where nothing hindered coverage and only binary or policy-excluded files
+  remained.
+
+**What changed** is a brief auto-generated summary of what the pull request changes, not a review
+finding. It does not affect severity counts or the verdict. It is shortened or left out when the
+summary block would get too long, and left out when no summary was produced.
+
+### Why does a review say a file name is hidden?
+
+When Reviewer cannot safely name a changed file — its path is not supported, or a rename or copy
+could not be traced to its original name — it does not publish the name. Under **What to check:**
+such files appear only as a count, for example `Не проверено — неподдерживаемый путь` (unsupported
+path) or `Не проверено — не установлена идентичность файла` (file identity not established).
+
+A finding on such a file still counts toward severity totals and the verdict, but in the review body
+it appears only as `Находка (имя файла скрыто, <severity>)` (file name hidden), without file path,
+line number, title or explanation. The exact path of such a file is also replaced with
+`имя файла скрыто` in findings on other files and in the **What changed** text. Names of files
+excluded by `review-ignore` are handled differently: see
+[Checked files says the list is not shown](/faq#checked-files-says-the-list-is-not-shown).
 
 ### My rules change did nothing
 
 Rules are read from the base commit, so merge the change first. Rules in plain words guide the
 model; they do not guarantee a finding wherever they apply.
 
+### The review shows a Bitbucket context limit note
+
+<StatusBadge /> For Bitbucket Cloud pull requests, each attempt enforces per-attempt HTTP request and response-size budgets, with a separate tighter cap on optional repository context (for example, up to 400 of the 800 per-attempt HTTP requests). When the optional-context budget is reached while loading repository trees, related files, or RAG context, Reviewer does not fail the run: it completes the review using the diff and any extra context already collected, and adds an `**Ограничение контекста:**` line to the review summary ending with `Часть дополнительного контекста репозитория в ревью не попала.` after one (or both) of these sentences:
+
+- `Лимит запросов к Bitbucket для ревью исчерпан.` — the optional-context HTTP request limit was reached (`bitbucket_request_budget_exceeded`).
+- `Исчерпан бюджет ответов Bitbucket для одного прогона.` — the optional-context response byte budget was reached (`bitbucket_response_budget_exceeded`).
+
+If the per-attempt budget is reached while reading mandatory pull request data (metadata, commits, diff, or `.review/rules.md`), the run fails instead — see [A run failed](/faq#a-run-failed). To avoid hitting these limits, split large pull requests.
+
 ### A page says there is no network connection
 
-Your browser is offline and the dashboard has not loaded this page or this run yet. Reconnect: it
-opens by itself, without a page reload. If it shows **Something went wrong** after you reconnect,
-**Try again** reloads the page.
+While your browser is offline, a notice at the bottom of the window says **No network connection**
+on every page. What the page already shows stays in place, and the notice goes away by itself when
+you reconnect.
+
+A page or a run the dashboard has not loaded yet says so in its place. Reconnect: it opens by
+itself, without a page reload. If it shows **Something went wrong** after you reconnect, **Try
+again** reloads the page.
+
+### The dashboard says Page not found
+
+The address in the browser leads to no dashboard page, as with a mistyped or outdated link. **Go to
+repositories** opens the list of repositories, and the menu on the left leads to the other sections.
+If you are signed out, the dashboard asks you to sign in first and then shows this page for the same
+address.
 
 ### The dashboard shows Something went wrong
 

@@ -22,7 +22,7 @@ Create a scoped [Atlassian API token](https://support.atlassian.com/bitbucket-cl
 
 Open <AppLink path="/repositories">**Repositories**</AppLink>. In the **Bitbucket Cloud** panel, choose a **Portal workspace** from those available to your portal account. Enter the **Bitbucket workspace** slug and **API token**, then choose **Find repositories**. Find the repository in the results, including one marked **private**, and choose its `Connect {slug}` button. It appears in the common repository list for members of the selected portal workspace. A second repository in the same Bitbucket workspace uses the same API token; use **Update API token** to replace the shared credential deliberately.
 
-<StatusBadge /> When the connection list supports more pages, choose **Show more connections** to load the next page for the selected portal workspace.
+<StatusBadge /> When the connection list supports more pages, choose **Show more connections** to load the next page for the selected portal workspace. If loading the next page fails (for example, when the page cursor expires), the portal shows the error right above **Show more connections** — refresh the page and try again. Choosing **Update API token** moves focus into the **New API token** field and keeps any unsent value if you switch to another repository sharing that token.
 
 The portal removes spaces accidentally pasted around the API token before discovery, connection or rotation. A token with spaces inside, non-ASCII characters or more than 4096 characters is rejected with an input error before it is sent.
 
@@ -41,6 +41,8 @@ If you reconnect an already connected repository, the portal does not show its o
 ### Review and disconnect
 
 Open a pull request, then follow the review in <AppLink path="/runs">**Runs**</AppLink>. A Bitbucket repository starts review without waiting for CI: its **CI waiting** setting is **Never**. The read-only **Verdict** field shows **Comments and commit status**. The reviewer posts findings as inline Bitbucket comments, one summary, and a separate commit status for the reviewed head. It cannot request changes through a GitHub-style review event. Suggested patches appear as **comment text for manual application**; the portal does not offer one-click application in Bitbucket.
+
+<StatusBadge /> If optional repository context reads reach the optional-context Bitbucket HTTP request or response-size budget, Reviewer completes the run using the diff and already collected context and adds an `Ограничение контекста` note to the review summary; if mandatory reads hit the per-attempt budget, the run fails ([FAQ](/faq#the-review-shows-a-bitbucket-context-limit-note)).
 
 To stop one repository, choose its `Disconnect {workspace}/{repository}` button, confirm the named portal workspace and repository, and remove that repository's webhook in Bitbucket. Other repositories under the same connection remain active. Replacing the shared API token is an explicit **Update API token** action. If you rotate a repository's webhook secret, update its webhook in Bitbucket using the new one-time secret.
 
