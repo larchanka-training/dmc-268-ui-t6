@@ -10,7 +10,8 @@ import { AutoReviewSwitch, type AutoReviewSwitchProps } from './AutoReviewSwitch
 const SWITCH_LABEL = 'Авто-ревью всех PR'
 const OTHER_SWITCH_LABEL = 'Автоматическое ревью'
 const GITHUB_HINT =
-  'Включено: бот проверяет каждый открытый PR сам, лейбл не нужен, и это тратит бюджет модели. Выключено: бот проверяет только PR с лейблом ai-review.'
+  'Включено: проверяется каждый открытый PR. Выключено: только с лейблом ai-review.'
+const GITHUB_INFO_LABEL = 'Подробнее об авто-ревью'
 const OTHER_HINT =
   'Включено: бот проверяет каждый открытый pull request сам, и это тратит бюджет модели. Выключено: автоматические проверки не запускаются.'
 // Regular expressions: antd adds an icon named «loading» to the name of a loading button.
@@ -85,13 +86,13 @@ afterEach(() => {
 })
 
 describe('AutoReviewSwitch: the hint', () => {
-  it('tells GitHub both modes in one line and does not use an info button', () => {
+  it('tells GitHub both modes in a short line and puts the rest on the info button', () => {
     renderSwitch({ installationAvailable: true, provider: 'github' })
 
     const hint = screen.getByText(GITHUB_HINT)
     expect(theSwitch().getAttribute('aria-describedby')).toBe(hint.id)
     expect(hint.id).not.toBe('')
-    expect(screen.queryByRole('button', { name: /подробнее/i })).toBeNull()
+    expect(screen.getByRole('button', { name: GITHUB_INFO_LABEL })).toBeTruthy()
   })
 
   it.each(['gitlab', 'bitbucket'] as const)('does not mention the label for %s', (provider) => {

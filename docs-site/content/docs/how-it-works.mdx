@@ -26,7 +26,7 @@ starts. To stop the bot entirely, remove the repository from the GitHub App inst
 GitLab and Bitbucket do not use the label. There the same switch turns automatic reviews of every
 request on or off.
 
-In either mode, CI on the latest commit still has to pass.
+By default CI on the latest commit has to pass first; see [CI waiting](#details).
 
 ## New commits
 
@@ -63,8 +63,8 @@ counted.
 </Accordion>
 <Accordion title="Label removed, switch off, pull request closed">
 
-- Removing the label stops reviews of later pushes. A run already waiting or working keeps going;
-  click **Cancel** on the run to stop it.
+- With the switch off, removing the `ai-review` label stops reviews of later pushes. A run already
+  waiting or working keeps going; click **Cancel** on the run to stop it.
 - Switching **Auto-review all pull requests** off means later pushes on GitHub are reviewed only
   when the pull request has the `ai-review` label.
 - Closing the pull request stops an active run.

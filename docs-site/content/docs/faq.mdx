@@ -106,15 +106,18 @@ On the repository settings page, the line under **RAG** is a short explanation. 
 beside it for details: hover or click it, or focus it and press Enter or Space. Press Escape to
 close the explanation. RAG's details explain that its index stores code structure, not code text.
 
-The line under **Auto-review all pull requests** (GitHub) is the whole explanation, with no ⓘ
-button. On: the bot reviews every open pull request, no label is needed, and that spends the model
-budget. Off: it reviews only pull requests with the `ai-review` label. There is no separate state
-where reviews are fully off. GitLab and Bitbucket do not use the label, so their line does not
-mention it: on reviews every request, off means automatic reviews do not start.
+The line under **Auto-review all pull requests** (GitHub) names the two modes: on reviews every
+open pull request, and off reviews only pull requests with the `ai-review` label. The ⓘ button
+beside it says that reviewing every pull request spends the model budget, and that there is no
+separate state where reviews are fully off. Hover or click it, or focus it and press Enter or
+Space. Press Escape to close it. GitLab and Bitbucket do not use the label, so their line does
+not mention it and has no ⓘ button: on reviews every request, off means automatic reviews do not
+start.
 
 ### When does a GitHub pull request get a review?
 
-With **Auto-review all pull requests** on, every open pull request is reviewed after CI passes.
+With **Auto-review all pull requests** on, every open pull request is reviewed after CI passes,
+with the default CI waiting.
 The `ai-review` label is not needed. With the switch off, only a pull request that has the
 `ai-review` label is reviewed. Someone with triage access or higher adds that label. To stop the
 bot entirely, remove the repository from the GitHub App installation.

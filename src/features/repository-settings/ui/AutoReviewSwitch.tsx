@@ -4,7 +4,15 @@ import { flushSync } from 'react-dom'
 import { VCS_ACCESS_NAME, type VcsProvider } from '../../../shared/model/provider'
 
 import { useTranslation } from '../../../shared/i18n'
-import { enableAutoReviewLabel, keepAutoReviewOffLabel } from '../lib/autoReviewChoice'
+import { InfoHint } from '../../../shared/ui'
+import {
+  autoReviewHint,
+  autoReviewInfo,
+  autoReviewInfoLabel,
+  autoReviewTitle,
+  enableAutoReviewLabel,
+  keepAutoReviewOffLabel,
+} from '../lib/autoReviewChoice'
 import styles from './AutoReviewSwitch.module.css'
 
 const { Text } = Typography
@@ -73,6 +81,7 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
   const { t } = useTranslation()
   const labelId = useId()
   const hintId = useId()
+  const info = autoReviewInfo(provider)
   const switchRef = useRef<HTMLButtonElement>(null)
   const enableRef = useRef<HTMLButtonElement | null>(null)
   const keepOffRef = useRef<HTMLButtonElement | null>(null)
@@ -132,20 +141,15 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
           ref={switchRef}
         />
         <Text id={labelId} strong>
-          {t(
-            provider === 'github'
-              ? 'settings.autoReview.titleGithub'
-              : 'settings.autoReview.titleOther',
-          )}
+          {autoReviewTitle(provider)}
         </Text>
       </Flex>
-      <Text id={hintId} type="secondary">
-        {t(
-          provider === 'github'
-            ? 'settings.autoReview.hintGithub'
-            : 'settings.autoReview.hintOther',
-        )}
-      </Text>
+      <Flex align="center" gap={4}>
+        <Text id={hintId} type="secondary">
+          {autoReviewHint(provider)}
+        </Text>
+        {info !== null ? <InfoHint label={autoReviewInfoLabel()}>{info}</InfoHint> : null}
+      </Flex>
 
       {!installationAvailable ? (
         <Alert

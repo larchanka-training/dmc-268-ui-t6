@@ -28,7 +28,7 @@ export function AutoReviewSnippet() {
       caption="The Auto-review all pull requests switch."
       name="settings-auto-review"
       alt="Screenshot of the Auto-review all pull requests switch in repository settings, with its hint."
-      note="The line under the switch is the app's own wording. On reviews every open pull request. Off reviews only pull requests with the ai-review label."
+      note="The line under the switch is the app's own wording. On reviews every open pull request. Off reviews only pull requests with the ai-review label. The info button mentions the model budget."
     />
   )
 }

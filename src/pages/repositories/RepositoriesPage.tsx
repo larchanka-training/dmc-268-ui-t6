@@ -12,6 +12,7 @@ import {
 import { useRunList } from '../../entities/run'
 import { useMe } from '../../entities/user'
 import { BitbucketConnectionsPanel } from '../../features/bitbucket-connections'
+import { autoReviewToggledMessage } from '../../features/repository-settings'
 import { saveAccessRefreshIntent, saveAuthReturnTo, useAuthStore } from '../../features/auth'
 import { useTranslation } from '../../shared/i18n'
 import { RepositoryList, resolveAccessRefreshPresentation } from '../../widgets/repository-list'
@@ -93,8 +94,11 @@ export const RepositoriesPage: FC = () => {
   const handleToggleEnabled = async (id: string, enabled: boolean) => {
     try {
       await updateMutation.mutateAsync({ id, patch: { enabled } })
+      const provider = repositories.find((repo) => repo.id === id)?.provider
       void message.success(
-        enabled ? t('repositories.statusUpdatedActive') : t('repositories.statusUpdatedPaused'),
+        provider === undefined
+          ? t(enabled ? 'repositories.statusUpdatedActive' : 'repositories.statusUpdatedPaused')
+          : autoReviewToggledMessage(enabled, provider),
       )
     } catch (err) {
       void message.error(formatErrorMessage(err, t('repositories.statusUpdateFailed')))

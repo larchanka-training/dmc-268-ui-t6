@@ -25,7 +25,7 @@ export const reasons: Translation<typeof en> = {
   cancelled_by_user: 'Прогон отменён из UI.',
   pr_closed: 'PR закрыт.',
   // The api has no text of its own for this code: it posts no check-run for it.
-  repo_disabled: 'Автоматическое ревью выключили до начала прогона.',
+  repo_disabled: 'До начала прогона ревью этого репозитория запускать было нельзя.',
   rule_not_matched: 'Целевая ветка PR не подходит под фильтр веток репозитория.',
   all_changes_ignored:
     'Все изменённые файлы исключены из AI-ревью: игнорируемые, артефакты сборки или бинарные.',

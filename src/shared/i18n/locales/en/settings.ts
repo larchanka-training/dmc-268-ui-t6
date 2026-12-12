@@ -22,8 +22,10 @@ export const settings = {
   autoReview: {
     titleGithub: 'Auto-review all pull requests',
     titleOther: 'Automatic review',
+    shortHintGithub: 'On: reviews every open pull request. Off: only with the ai-review label.',
     hintGithub:
-      'On: the bot reviews every open pull request by itself, with no label, and that spends the model budget. Off: it reviews only pull requests with the ai-review label.',
+      'Reviewing every open pull request spends the model budget. There is no separate state where reviews are fully off.',
+    infoLabel: 'More about auto-review',
     hintOther:
       'On: the bot reviews every open pull request by itself, and that spends the model budget. Off: automatic reviews do not start.',
     onGithub: 'Auto-review of every pull request is on',
