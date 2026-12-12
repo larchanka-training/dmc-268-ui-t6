@@ -15,6 +15,12 @@ export function bitbucketErrorMessage(error: unknown): string {
   }
   if (error instanceof ApiError) {
     const code = detailCode(error.data)
+    if (error.status === 400 && code === 'invalid_cursor') {
+      return i18n.t('bitbucket.errors.invalidCursor')
+    }
+    if (error.status === 409 && code === 'cursor_expired') {
+      return i18n.t('bitbucket.errors.cursorExpired')
+    }
     if (error.status === 400 && code === 'invalid_credential') {
       return i18n.t('bitbucket.errors.invalidCredential')
     }

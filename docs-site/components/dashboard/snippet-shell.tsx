@@ -5,15 +5,12 @@
  * sidebar. The shots script measures it to size the picture.
  */
 import type { ReactNode } from 'react'
-import { App as AntApp } from 'antd'
-import { DesignSystemProvider } from '../../../src/shared/ui'
+import { MockupProviders } from './mockup-provider'
 
 export function SnippetShell({ children }: { children: ReactNode }) {
   return (
-    <DesignSystemProvider language="en" mode="dark">
-      <AntApp>
-        <div style={{ padding: 16, overflow: 'hidden' }}>{children}</div>
-      </AntApp>
-    </DesignSystemProvider>
+    <MockupProviders>
+      <div style={{ padding: 16, overflow: 'hidden' }}>{children}</div>
+    </MockupProviders>
   )
 }

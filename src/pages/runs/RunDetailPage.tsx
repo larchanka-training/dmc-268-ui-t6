@@ -9,9 +9,11 @@ import type { FileDiff } from '../../entities/diff'
 import { isActive, isStaleRunning, useRunActions, useRunDetail } from '../../entities/run'
 import { useRunComments } from '../../entities/review'
 import { useFindingFiltersParams } from '../../features/finding-filters'
+import { ApiError } from '../../shared/api/client'
 import { useTranslation } from '../../shared/i18n'
 import { PageHeader, PageLoading } from '../../shared/ui'
 import { contextChunkLimit, RunDiff, type ContextGap } from '../../widgets/diff-viewer'
+import { NotFoundContent } from '../../widgets/not-found'
 import { RunControls, RunInspector } from '../../widgets/run-inspector'
 import { runDetailLoadMessage, runDiffLoadMessage } from './lib/runLoadErrors'
 import styles from './RunDetailPage.module.css'
@@ -20,6 +22,17 @@ const { Text } = Typography
 
 function mergeFileLists(base: FileDiff[], overrides: Map<string, FileDiff>): FileDiff[] {
   return base.map((file) => overrides.get(file.filename) ?? file)
+}
+
+const RunDetailLoadError: FC<{ error: unknown }> = ({ error }) => {
+  if (error instanceof ApiError && error.status === 404) {
+    return (
+      <div data-testid="run-detail-run-error">
+        <NotFoundContent />
+      </div>
+    )
+  }
+  return <Empty description={runDetailLoadMessage(error)} data-testid="run-detail-run-error" />
 }
 
 const RunDetailPageContent: FC<{ runId: string }> = ({ runId }) => {
@@ -78,12 +91,7 @@ const RunDetailPageContent: FC<{ runId: string }> = ({ runId }) => {
   }
 
   if (runQuery.isError) {
-    return (
-      <Empty
-        description={runDetailLoadMessage(runQuery.error)}
-        data-testid="run-detail-run-error"
-      />
-    )
+    return <RunDetailLoadError error={runQuery.error} />
   }
 
   // Without network a cold query is paused, not missing; it continues by itself on reconnect.

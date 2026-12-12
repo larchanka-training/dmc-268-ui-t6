@@ -7,6 +7,7 @@ export const layout = {
     audit: 'Audit',
     analytics: 'Analytics',
     playground: 'Playground',
+    settings: 'Settings',
     review: 'Review',
   },
   expandMenu: 'Expand menu',
@@ -53,6 +54,7 @@ export const layout = {
     description:
       'There is no such address in the dashboard. Check the link or open the list of repositories.',
     toRepositories: 'Go to repositories',
+    availableWorkspaces: 'Or switch to one of the available workspaces:',
   },
   routeOffline: 'No network connection. The page will open once you are back online',
   networkOffline:
