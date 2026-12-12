@@ -426,6 +426,23 @@ describe('RepositorySettingsPage', () => {
     expect(screen.getByText(/У Bitbucket Cloud нет доступа к этому репозиторию/)).toBeTruthy()
     expect(screen.getByText('Нет доступа Bitbucket Cloud — RAG недоступен')).toBeTruthy()
     expect(screen.queryByText(/GitHub App/)).toBeNull()
+    expect(screen.queryByText('Бейдж для README')).toBeNull()
+  })
+
+  it('renders the README badge section for a GitHub repository', async () => {
+    stubBackend([UI_REPO])
+    renderPage(settingsPath(UI_REPO.id))
+
+    expect(await screen.findByText('Бейдж для README')).toBeTruthy()
+    expect(
+      screen
+        .getByRole('img', { name: 'Статус проверки Reviewer для этого репозитория' })
+        .getAttribute('src'),
+    ).toBe(`/api/badges/github/${UI_REPO.fullName}.svg`)
+    const snippetBox = screen.getByRole('region', { name: 'Markdown-сниппет' })
+    expect(snippetBox.textContent).toBe(
+      `![Reviewer](${window.location.origin}/api/badges/github/${UI_REPO.fullName}.svg)`,
+    )
   })
 
   it('sends only supported settings from a Bitbucket repository page', async () => {
@@ -493,8 +510,8 @@ describe('RepositorySettingsPage', () => {
 
     renderPage(settingsPath(UNKNOWN_ID))
 
-    expect(await screen.findByText('Репозиторий не найден или недоступен')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'К списку репозиториев' }).getAttribute('href')).toBe(
+    expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'К репозиториям' }).getAttribute('href')).toBe(
       '/repositories',
     )
     expect(screen.queryByLabelText(LIMIT_LABEL)).toBeNull()
@@ -720,13 +737,13 @@ describe('RepositorySettingsPage', () => {
       expect(backend.gets).toBe(1)
     })
     expect(container.querySelector('.ant-skeleton')).not.toBeNull()
-    expect(screen.queryByText('Репозиторий не найден или недоступен')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Страница не найдена' })).toBeNull()
     expect(screen.queryByLabelText(LIMIT_LABEL)).toBeNull()
 
     release()
     expect(await screen.findByLabelText(LIMIT_LABEL)).toBeTruthy()
     expect(inputValue(LIMIT_LABEL)).toBe('10')
-    expect(screen.queryByText('Репозиторий не найден или недоступен')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Страница не найдена' })).toBeNull()
     // The rules block has a Skeleton of its own until its status arrives.
     await screen.findByText('Файл найден')
     expect(container.querySelector('.ant-skeleton')).toBeNull()

@@ -26,12 +26,14 @@ COPY src ./src
 COPY docs-site ./docs-site
 RUN pnpm --dir docs-site run build
 
+# Slim: no curl, no extra nginx modules and their libraries. Nothing in the container uses them
+# (the healthcheck is busybox wget), and each is one more package for Trivy to turn red on.
 # nginx itself comes from nginx.org inside this base. `apk upgrade` cannot see that
 # repository, so the tag is the patch that carries nginx>=1.30.7-r0 (docs/CICD.md §1).
-FROM nginx/nginx-unprivileged:1.30.8-alpine AS runtime
+FROM nginx/nginx-unprivileged:1.30.8-alpine-slim AS runtime
 
 USER root
-RUN apk update && apk upgrade --no-cache && apk add --no-cache --upgrade pcre2 tiff "libexpat>=2.10.0-r0" brotli-libs curl
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
 
 COPY docker/docs/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/docs-site/out /usr/share/nginx/html/docs
@@ -39,5 +41,6 @@ COPY --from=build /app/docs-site/out /usr/share/nginx/html/docs
 USER nginx
 EXPOSE 8080
 
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+# --start-interval: without it the first probe waits 5 s, whatever the time nginx takes to start.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --start-interval=1s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8080/health || exit 1

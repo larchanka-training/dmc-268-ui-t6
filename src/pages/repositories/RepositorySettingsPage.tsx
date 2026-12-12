@@ -1,15 +1,8 @@
 import { RightOutlined } from '@ant-design/icons'
 import { useIsMutating } from '@tanstack/react-query'
 import { Alert, App, Breadcrumb, Button, Empty, Flex, Skeleton } from 'antd'
-import { useCallback, useEffect, useRef, useState, type FC, type ReactNode } from 'react'
-import {
-  Link,
-  useBlocker,
-  useHref,
-  useLinkClickHandler,
-  useParams,
-  type BlockerFunction,
-} from 'react-router'
+import { useCallback, useEffect, useRef, useState, type FC } from 'react'
+import { Link, useBlocker, useParams, type BlockerFunction } from 'react-router'
 
 import {
   RepositoryIdSchema,
@@ -26,26 +19,18 @@ import {
   autoReviewToggledMessage,
   ragErrorTitle,
   RagSection,
+  RepositoryBadgeSection,
   RepositorySettingsForm,
   type RepositorySettingsFormHandle,
 } from '../../features/repository-settings'
+import { ApiError } from '../../shared/api/client'
 import { useTranslation } from '../../shared/i18n'
-import { PageHeader } from '../../shared/ui'
+import { LinkButton, PageHeader } from '../../shared/ui'
 import { VCS_PROVIDER_LABEL } from '../../shared/model/provider'
+import { NotFoundContent } from '../../widgets/not-found'
 import { RulesStatusPanel } from '../../widgets/repository-rules'
 import { formatErrorMessage } from './lib/formatError'
 import { useRagIndexPolling } from './lib/useRagIndexPolling'
-
-/** A button that is a real link: it opens in a new tab and navigates without a page load. */
-const LinkButton: FC<{ to: string; children: ReactNode }> = ({ to, children }) => {
-  const href = useHref(to)
-  const handleClick = useLinkClickHandler<HTMLAnchorElement | HTMLButtonElement>(to)
-  return (
-    <Button href={href} onClick={handleClick}>
-      {children}
-    </Button>
-  )
-}
 
 /**
  * What stands above the auto-review switch about the values of the form: `stale` — the request
@@ -334,6 +319,7 @@ const RepositorySettingsContent: FC<{ repoId: string }> = ({ repoId }) => {
           repository={repository}
         />
         <RulesStatusPanel provider={repository.provider} repoId={repository.id} />
+        <RepositoryBadgeSection fullName={repository.fullName} provider={repository.provider} />
       </Flex>
     )
   }
@@ -344,6 +330,9 @@ const RepositorySettingsContent: FC<{ repoId: string }> = ({ repoId }) => {
   }
 
   if (isError) {
+    if (error instanceof ApiError && error.status === 404) {
+      return <NotFoundContent />
+    }
     return (
       <Alert
         // The button is not in the `action` slot, which lays an Alert out as a row beside the text
@@ -368,7 +357,7 @@ const RepositorySettingsContent: FC<{ repoId: string }> = ({ repoId }) => {
     )
   }
 
-  return <NotAvailable description={t('settings.notFound')} />
+  return <NotFoundContent />
 }
 
 export const RepositorySettingsPage: FC = () => {
