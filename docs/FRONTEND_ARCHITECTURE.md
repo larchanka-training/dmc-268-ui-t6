@@ -1473,6 +1473,7 @@ RunStatusSchema = enum(queued|running|publishing|succeeded|failed|cancelled|skip
 RunSession = { id, engine: fast|deep, model, status, trigger: webhook|manual|rerun|dry_run,
   createdAt, startedAt, finishedAt, attempt, cancelRequested, summaryOnly,
   pullRequest: PullRequestRef, actionCount, errorCode,
+  policyDiagnostic?: RulesDiagnostic | null (api#204),
   usage: { tokensIn, tokensOut, costUsd }, triggeredBy: string|null }
 RunAction = { id, runId, index, tool, request: unknown, response: unknown|null,
   responseRef, startedAt, durationMs }

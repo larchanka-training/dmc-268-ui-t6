@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { VcsProviderSchema } from '../../../shared/model/provider'
+import { RulesDiagnosticSchema } from '../../../shared/model/rulesDiagnostic'
 
 // File import, not the review barrel: api `tests/generate_ui_zod_contracts.mjs`
 // loads this module in Node ESM, which does not resolve directory imports.
@@ -76,6 +77,8 @@ export const RunSessionSchema = z
     pullRequest: PullRequestRefSchema,
     actionCount: z.int().nonnegative(),
     errorCode: z.string().nullable(),
+    // api#204: structured policy failure diagnostic; optional so older APIs without it still parse.
+    policyDiagnostic: RulesDiagnosticSchema.nullable().optional(),
     // api#310: `usage` is an object, never null; `triggeredBy` is a login or null, never an object.
     usage: RunUsageSchema,
     triggeredBy: z.string().nullable(),
