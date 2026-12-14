@@ -36,14 +36,42 @@ on the run in the dashboard.
 
 ## Read the result
 
-| Verdict | When |
-| --- | --- |
-| `blocking` | At least one `critical` or `high` finding. |
-| `attention` | Only `medium` or `low` findings. |
-| `clean` | Nothing above `info`. |
+| Verdict | When | `AI Review` check |
+| --- | --- | --- |
+| `blocking` | At least one `critical` or `high` finding. | `failure` when the repository's **Verdict** setting is **Request changes**; `neutral` when it is **Comment** (default). |
+| `attention` | Only `medium` or `low` findings. | `success` |
+| `clean` | Nothing above `info`. | `success` |
 
-Findings go inline on changed lines; the rest are in the review body. The `AI Review` check ends
-as neutral, skipped or cancelled and never fails, so do not make it a required check.
+Findings go inline on changed lines; the rest are in the review body.
+
+The `AI Review` check result depends on how the run finishes:
+
+| Run outcome | `AI Review` check |
+| --- | --- |
+| `succeeded`, verdict `clean` or `attention` | `success` |
+| `succeeded`, verdict `blocking` and review posted as **Request changes** | `failure` |
+| `succeeded`, verdict `blocking` and review posted as **Comment** | `neutral` |
+| `succeeded`, no verdict (summary-only or incomplete review without significant findings) | `neutral` |
+| `failed` (any error, see [A run failed](/faq#a-run-failed)) | `neutral` |
+| `cancelled` | `cancelled` |
+| `skipped` | `skipped` |
+
+These results are for GitHub. On Bitbucket the commit status is `SUCCESSFUL` for every succeeded
+run, whatever the verdict, and `STOPPED` for a failed, cancelled or skipped one; it is never
+`FAILED`.
+
+Failed, cancelled and skipped runs never produce `failure`. A `failure` blocks merging only if
+you add `AI Review` as a **required status check** in GitHub branch protection. A required check
+passes on `success`, `neutral` and `skipped`, so a `cancelled` run blocks merging too until you
+click **Restart**.
+
+<Callout title="Before making AI Review a required check">
+  A pull request that gets no run has no `AI Review` check, so a required check waits for it
+  forever and blocks the merge. Today that is every pull request without the `ai-review` label,
+  and every pull request while **Automatic review** is off. Once the switch chooses the trigger
+  (see [When a review starts](#when-a-review-starts)), only repositories with the switch off keep
+  this limit.
+</Callout>
 
 ## Details
 
