@@ -13,8 +13,8 @@ export const playground: Translation<typeof en> = {
     architecture: 'Тест на правила архитектуры',
     codeStyle: 'Тест на кодстайл',
   },
-  presetNeedsRepository:
-    'Пример подставлен в редакторы, но симуляция не запущена. Сначала выберите репозиторий: симуляцию оплачивает репозиторий workspace из дневного бюджета.',
+  repositoryRequired:
+    'Выберите репозиторий, чтобы запустить симуляцию: её оплачивает workspace выбранного репозитория из дневного бюджета.',
   rulesSource: 'Правила',
   fromRepository: 'Из .review/rules.md репозитория',
   defaultsOnly: 'Только дефолтные правила сервиса',

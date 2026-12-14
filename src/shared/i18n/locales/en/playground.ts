@@ -11,8 +11,8 @@ export const playground = {
     architecture: 'Architecture rules test',
     codeStyle: 'Code style test',
   },
-  presetNeedsRepository:
-    'The example was loaded into the editors, but the simulation did not start. Select a repository first: a simulation is paid from the daily budget of the workspace of the selected repository.',
+  repositoryRequired:
+    'Select a repository to start a simulation: it is paid from the daily budget of the workspace of the selected repository.',
   rulesSource: 'Rules',
   fromRepository: 'From .review/rules.md of the repository',
   defaultsOnly: 'Only the default rules of the service',

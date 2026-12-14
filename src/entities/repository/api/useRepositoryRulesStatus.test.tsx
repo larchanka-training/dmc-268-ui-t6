@@ -196,6 +196,21 @@ describe('useRepositoryRulesStatus', () => {
     expect(backend.fetchMock.mock.calls[0]?.[0]).toBe(`/api/repos/${FIRST_ID}/rules-status`)
   })
 
+  it('stays idle without requesting rules status when id is empty', async () => {
+    const backend = stubBackend()
+    const client = appLikeClient()
+
+    const { result } = renderHook(() => useRepositoryRulesStatus(''), {
+      wrapper: wrapper(client),
+    })
+
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(result.current.data).toBeUndefined()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(backend.fetchMock).not.toHaveBeenCalled()
+    expect(backend.rulesRequests).toHaveLength(0)
+  })
+
   it('fails on a body that is not a rules status', async () => {
     stubBackend(() => Promise.resolve(new Response(JSON.stringify({ status: 'present' }))))
     const client = appLikeClient()

@@ -108,6 +108,55 @@ async function clearRepositorySelect(): Promise<void> {
   })
 }
 
+async function chooseRepository(option: string): Promise<void> {
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: REPOSITORY }))
+  const item = await waitFor(() => {
+    const found = [...document.querySelectorAll('.ant-select-item-option')].find(
+      (candidate) =>
+        candidate.textContent === option &&
+        candidate.closest('.ant-select-dropdown-hidden') === null,
+    )
+    if (found === undefined) {
+      throw new Error(`option ${option} is not rendered`)
+    }
+    return found
+  })
+  fireEvent.click(item)
+}
+
+const REPOSITORY_REQUIRED_TEXT =
+  'Выберите репозиторий, чтобы запустить симуляцию: её оплачивает workspace выбранного репозитория из дневного бюджета.'
+
+// api `e5bd36e0` examples/rules: the text the preset must copy verbatim (ui#240 AC6).
+const SECURITY_INJECTION_TEMPLATE = [
+  '# Security',
+  '',
+  '## Injection',
+  '',
+  'SQL that includes user input must be parameterized. A shell command is built as an',
+  'argument list, without a shell. A file path built from user input is resolved and',
+  'checked to stay inside its base directory. Report a violation as a security problem.',
+].join('\n')
+
+// api `e5bd36e0` examples/rules: the text the preset must copy verbatim (ui#240 AC6).
+const FASTAPI_ARCHITECTURE_TEMPLATE = [
+  '# Architecture',
+  '',
+  '## Handlers and the database',
+  '',
+  'HTTP handlers in `app/api/` only translate requests and responses. They must not',
+  'build queries or use an `AsyncSession` themselves: every database read or write',
+  'goes through a function in `app/services/`, which owns the session and the',
+  'transaction. Report a handler that queries the database directly as a correctness',
+  'problem.',
+  '',
+  '## Errors across layers',
+  '',
+  'Only `app/api/` knows HTTP. Code in `app/services/` raises its own exceptions, and',
+  '`app/api/` maps them to status codes. Report `HTTPException` raised in',
+  '`app/services/` as a readability problem: the service then cannot run without HTTP.',
+].join('\n')
+
 describe('Playground presets data (#240)', () => {
   it('defines the three examples with non-empty code under 64 KiB and template rules', () => {
     expect(PLAYGROUND_PRESETS.map((p) => p.id)).toEqual([
@@ -121,11 +170,27 @@ describe('Playground presets data (#240)', () => {
       expect(new TextEncoder().encode(preset.code).length).toBeLessThan(64 * 1024)
       expect(preset.rulesMd.trim().length).toBeGreaterThan(0)
     }
-    const [sql, arch] = PLAYGROUND_PRESETS
-    expect(sql?.rulesMd).toContain('SQL that includes user input must be parameterized.')
-    expect(arch?.rulesMd).toContain(
-      'HTTP handlers in `app/api/` only translate requests and responses.',
+  })
+
+  it('copies the template rules verbatim', () => {
+    const [sql, arch, style] = PLAYGROUND_PRESETS
+    expect(sql?.rulesMd).toBe(SECURITY_INJECTION_TEMPLATE)
+    expect(arch?.rulesMd).toBe(FASTAPI_ARCHITECTURE_TEMPLATE)
+    expect(style?.rulesMd).toMatch(/^# Style\n/)
+  })
+
+  it('gives each preset code that breaks a rule it carries', () => {
+    const [sql, arch, style] = PLAYGROUND_PRESETS
+    expect(sql?.path).toBe('app/services/users.py')
+    expect(sql?.code).toContain(
+      `query = f"SELECT id, email, role FROM users WHERE email = '{email}'"`,
     )
+    expect(arch?.path).toBe('app/api/orders.py')
+    expect(arch?.code).toContain(
+      'order = await session.scalar(select(Order).where(Order.id == order_id))',
+    )
+    expect(style?.path).toBe('src/utils/invoice.ts')
+    expect(style?.code).toContain('x = x * 0.85')
   })
 })
 
@@ -185,12 +250,9 @@ describe('PlaygroundPage: one-click presets (#240)', () => {
       })
 
       // Full mock polling completes through queued -> running -> succeeded without a second click.
-      expect(
-        await screen.findByRole('list', { name: 'Замечания симуляции' }, { timeout: 10_000 }),
-      ).toBeTruthy()
+      expect(await screen.findByRole('list', { name: 'Замечания симуляции' })).toBeTruthy()
       expect(screen.getByText('Query built from user input')).toBeTruthy()
     },
-    15_000,
   )
 
   it('fills editors without starting when no repository is selected and explains workspace billing', async () => {
@@ -206,27 +268,69 @@ describe('PlaygroundPage: one-click presets (#240)', () => {
     await waitForPageReady()
     await clearRepositorySelect()
 
+    expect(screen.getByText(REPOSITORY_REQUIRED_TEXT)).toBeTruthy()
+    expect(screen.getByRole('button', { name: SIMULATE }).hasAttribute('disabled')).toBe(true)
+
     fireEvent.click(screen.getByRole('button', { name: 'Тест на уязвимости (SQL Injection)' }))
 
     expect(screen.getByLabelText<HTMLInputElement>(FILE_NAME).value).toBe(SQL_PRESET.path)
     expect(editorText(CODE)).toBe(SQL_PRESET.code)
     expect(editorText(RULES_TEXT)).toBe(SQL_PRESET.rulesMd)
     expect(posted).toHaveLength(0)
-    expect(
-      screen.getByText(
-        'Пример подставлен в редакторы, но симуляция не запущена. Сначала выберите репозиторий: симуляцию оплачивает репозиторий workspace из дневного бюджета.',
-      ),
-    ).toBeTruthy()
+    expect(screen.getByText(REPOSITORY_REQUIRED_TEXT)).toBeTruthy()
   })
 
-  it('disables preset buttons while a simulation is running so a second one cannot start', async () => {
+  it('preserves loaded preset rules when a repository is cleared or selected afterward', async () => {
+    renderPage()
+    await waitForPageReady()
+    await clearRepositorySelect()
+    expect(screen.getByText(REPOSITORY_REQUIRED_TEXT)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Тест на уязвимости (SQL Injection)' }))
+    expect(editorText(RULES_TEXT)).toBe(SQL_PRESET.rulesMd)
+
+    await chooseRepository(UI_REPO.fullName)
+
+    await waitFor(() => {
+      expect(screen.queryByText(REPOSITORY_REQUIRED_TEXT)).toBeNull()
+    })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: SIMULATE }).hasAttribute('disabled')).toBe(false)
+    })
+    expect(editorText(RULES_TEXT)).toBe(SQL_PRESET.rulesMd)
+
+    await clearRepositorySelect()
+    expect(screen.getByText(REPOSITORY_REQUIRED_TEXT)).toBeTruthy()
+    expect(editorText(RULES_TEXT)).toBe(SQL_PRESET.rulesMd)
+  })
+
+  it('disables preset buttons while a simulation is pending, queued, and running', async () => {
     let resolveStart!: (value: { id: string; status: 'queued' }) => void
     let postCount = 0
+    let getCount = 0
     withMockTransportOverlay((endpoint) => {
       if (endpoint.method === 'POST' && endpoint.path.endsWith('/rules-simulations')) {
         postCount += 1
         return new Promise((resolve) => {
           resolveStart = resolve
+        })
+      }
+      if (endpoint.method === 'GET' && endpoint.path.startsWith('/rules-simulations/')) {
+        getCount += 1
+        const id = endpoint.path.replace('/rules-simulations/', '')
+        if (getCount === 1) {
+          return Promise.resolve({ id, status: 'queued' })
+        }
+        if (getCount === 2) {
+          return Promise.resolve({ id, status: 'running' })
+        }
+        return Promise.resolve({
+          id,
+          status: 'succeeded',
+          findings: [],
+          tokensIn: 100,
+          tokensOut: 20,
+          costUsd: 0.001,
         })
       }
       return undefined
@@ -252,6 +356,27 @@ describe('PlaygroundPage: one-click presets (#240)', () => {
 
     act(() => {
       resolveStart({ id: '5a5a5a5a-5a5a-4a5a-8a5a-000000000099', status: 'queued' })
+    })
+
+    expect(await screen.findByText('Симуляция в очереди…')).toBeTruthy()
+    expect(sqlBtn.hasAttribute('disabled')).toBe(true)
+    expect(archBtn.hasAttribute('disabled')).toBe(true)
+    expect(styleBtn.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(archBtn)
+    expect(postCount).toBe(1)
+
+    expect(await screen.findByText('Идёт ревью…')).toBeTruthy()
+    expect(sqlBtn.hasAttribute('disabled')).toBe(true)
+    expect(archBtn.hasAttribute('disabled')).toBe(true)
+    expect(styleBtn.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(styleBtn)
+    expect(postCount).toBe(1)
+
+    expect(await screen.findByText('Замечаний нет')).toBeTruthy()
+    await waitFor(() => {
+      expect(sqlBtn.hasAttribute('disabled')).toBe(false)
+      expect(archBtn.hasAttribute('disabled')).toBe(false)
+      expect(styleBtn.hasAttribute('disabled')).toBe(false)
     })
   })
 

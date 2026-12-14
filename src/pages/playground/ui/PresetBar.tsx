@@ -17,7 +17,9 @@ export function PresetBar({ busy, needsRepository, onSelect }: PresetBarProps): 
 
   return (
     <div className={styles.section}>
-      <span className={styles.label}>{t('playground.presetsLabel')}</span>
+      <span aria-hidden className={styles.label}>
+        {t('playground.presetsLabel')}
+      </span>
       <div aria-label={t('playground.presetsLabel')} className={styles.list} role="group">
         {PLAYGROUND_PRESETS.map((preset) => (
           <Button
@@ -33,7 +35,7 @@ export function PresetBar({ busy, needsRepository, onSelect }: PresetBarProps): 
         ))}
       </div>
       {needsRepository ? (
-        <Alert showIcon title={t('playground.presetNeedsRepository')} type="info" />
+        <Alert showIcon title={t('playground.repositoryRequired')} type="info" />
       ) : null}
     </div>
   )

@@ -113,7 +113,6 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
   // The text the server sends, now or after a `pending` poll, is shown only until the user edits
   // it: it never replaces an edit.
   const [rulesDraft, setRulesDraft] = useState<{ repoId: string | null; text: string } | null>(null)
-  const [presetNeedsRepo, setPresetNeedsRepo] = useState(false)
   const [launch, setLaunch] = useState<SimulationLaunch | null>(null)
   const resultHeadingRef = useRef<HTMLHeadingElement>(null)
   const start = useStartRulesSimulation()
@@ -195,10 +194,8 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
     setSource('repository')
     setRulesDraft({ repoId: repoKey, text: preset.rulesMd })
     if (repository === null) {
-      setPresetNeedsRepo(true)
       return
     }
-    setPresetNeedsRepo(false)
     runSimulation(repository, {
       mode: preset.mode,
       path: preset.path,
@@ -210,12 +207,12 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
   function handleRepositoryChange(value: string | undefined): void {
     const nextId = value ?? null
     setChosenId(nextId)
-    if (nextId !== null) {
-      setPresetNeedsRepo(false)
-      setRulesDraft((current) =>
-        current?.repoId === null ? { repoId: nextId, text: current.text } : current,
-      )
-    }
+    setRulesDraft((current) => {
+      if (nextId === null) {
+        return current?.repoId === repoKey ? { repoId: null, text: current.text } : current
+      }
+      return current?.repoId === null ? { repoId: nextId, text: current.text } : current
+    })
   }
 
   return (
@@ -247,7 +244,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
           />
         </Form.Item>
       </Form>
-      <PresetBar busy={busy} needsRepository={presetNeedsRepo} onSelect={applyPreset} />
+      <PresetBar busy={busy} needsRepository={repository === null} onSelect={applyPreset} />
       <div className={styles.columns}>
         {/* A column that throws shows the block stub; the other one and what was typed stay. */}
         <ErrorBoundary>
