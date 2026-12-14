@@ -12,16 +12,18 @@ export const onboarding = {
   installAction: 'Install GitHub App',
   installUnavailable: 'Installation is unavailable. Contact your administrator.',
   settingsTitle: 'Enable repository review',
-  settingsDescription: 'Turn on automatic review and check the branch settings.',
+  settingsDescription:
+    'Turn on auto-review of every pull request, or leave it off and label pull requests with ai-review. Check the branch settings.',
   settingsAction: 'Review settings',
   repositoriesAction: 'Open repositories',
   reviewTitle: 'Request your first review',
-  reviewDescription: 'Open a pull request, add the ai-review label, then wait for a run.',
+  reviewDescription:
+    'Open a pull request. If auto-review of every pull request is off, add the ai-review label, then wait for a run.',
   reviewAction: 'Open a pull request',
   reviewSetupAction: 'Set up review',
   resultTitle: 'Get a successful review result',
   resultDescription: 'Open Runs to read the verdict and findings when a review succeeds.',
   runsAction: 'View runs',
   emptyRuns:
-    'Open a pull request in an enabled repository and add the ai-review label. Your review will appear here after CI passes, or shortly if no CI is configured.',
+    'Open a pull request. If auto-review of every pull request is off, add the ai-review label. Your review will appear here after CI passes, or shortly if no CI is configured.',
 }

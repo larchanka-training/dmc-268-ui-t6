@@ -58,6 +58,7 @@ export const RepositorySchema = z.object({
   fullName: z.string().min(1),
   url: z.url(),
   defaultBranch: z.string().min(1),
+  // The server's result: enabled AND installationAvailable (docs/FRONTEND_ARCHITECTURE.md §5), not the stored preference.
   enabled: z.boolean(),
   defaultEngine: RepositoryEngineSchema,
   waitForCi: WaitForCiSchema,

@@ -5,7 +5,14 @@ import { VCS_ACCESS_NAME, type VcsProvider } from '../../../shared/model/provide
 
 import { useTranslation } from '../../../shared/i18n'
 import { InfoHint } from '../../../shared/ui'
-import { enableAutoReviewLabel, keepAutoReviewOffLabel } from '../lib/autoReviewChoice'
+import {
+  autoReviewHint,
+  autoReviewInfo,
+  autoReviewInfoLabel,
+  autoReviewTitle,
+  enableAutoReviewLabel,
+  keepAutoReviewOffLabel,
+} from '../lib/autoReviewChoice'
 import styles from './AutoReviewSwitch.module.css'
 
 const { Text } = Typography
@@ -74,6 +81,7 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
   const { t } = useTranslation()
   const labelId = useId()
   const hintId = useId()
+  const info = autoReviewInfo(provider)
   const switchRef = useRef<HTMLButtonElement>(null)
   const enableRef = useRef<HTMLButtonElement | null>(null)
   const keepOffRef = useRef<HTMLButtonElement | null>(null)
@@ -133,16 +141,14 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
           ref={switchRef}
         />
         <Text id={labelId} strong>
-          {t('settings.autoReview.title')}
+          {autoReviewTitle(provider)}
         </Text>
       </Flex>
       <Flex align="center" gap={4}>
         <Text id={hintId} type="secondary">
-          {t('settings.autoReview.shortHint')}
+          {autoReviewHint(provider)}
         </Text>
-        <InfoHint label={t('settings.autoReview.infoLabel')}>
-          {t('settings.autoReview.hint')}
-        </InfoHint>
+        {info !== null ? <InfoHint label={autoReviewInfoLabel()}>{info}</InfoHint> : null}
       </Flex>
 
       {!installationAvailable ? (
@@ -165,7 +171,7 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
                   ref={trackEnable}
                   size="small"
                 >
-                  {enableAutoReviewLabel()}
+                  {enableAutoReviewLabel(provider)}
                 </Button>
                 <Button
                   disabled={pending !== null}
@@ -174,7 +180,7 @@ export const AutoReviewSwitch: FC<AutoReviewSwitchProps> = ({
                   ref={trackKeepOff}
                   size="small"
                 >
-                  {keepAutoReviewOffLabel()}
+                  {keepAutoReviewOffLabel(provider)}
                 </Button>
               </Flex>
             </Flex>

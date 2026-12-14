@@ -79,7 +79,7 @@ const STEPS = [
   {
     number: '02',
     title: 'Open a Pull Request',
-    text: 'Reviewer automatically analyzes your code changes.',
+    text: 'With auto-review on, Reviewer checks every open pull request. With it off, only pull requests labeled ai-review are checked.',
     Visual: PullRequestVisual,
   },
   {

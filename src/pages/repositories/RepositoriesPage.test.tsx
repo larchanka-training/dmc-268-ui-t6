@@ -1535,7 +1535,7 @@ describe('RepositoriesPage', () => {
 
       fireEvent.click(await screen.findByRole('switch', { name: `Ревью для ${UI_NAME}` }))
 
-      expect(await screen.findByText('Статус репозитория обновлен: на паузе')).toBeTruthy()
+      expect(await screen.findByText('Проверяются только PR с лейблом ai-review')).toBeTruthy()
       expect(patches).toEqual([{ id: UI_REPO.id, body: { enabled: false } }])
       expect(screen.queryByRole('switch', { name: `Ревью для ${INFRA_NAME}` })).toBeNull()
     })

@@ -269,7 +269,7 @@ describe('RunsPage', () => {
 
     expect(await screen.findByText('Нет прогонов ревью')).toBeTruthy()
     expect(
-      screen.getByText(/Откройте PR в активном репозитории и добавьте лейбл ai-review/),
+      screen.getByText(/Если авто-ревью каждого PR выключено, добавьте лейбл ai-review/),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Открыть репозитории' }))
     await waitFor(() => {

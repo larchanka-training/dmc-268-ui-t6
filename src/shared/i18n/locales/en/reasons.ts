@@ -24,7 +24,7 @@ export const reasons = {
   superseded: 'The pull request has a new commit: the review will be for it.',
   cancelled_by_user: 'The run was cancelled in the app.',
   pr_closed: 'The pull request is closed.',
-  repo_disabled: 'Automatic review was switched off before the run started.',
+  repo_disabled: 'Reviews were not allowed to start for this repository before the run started.',
   rule_not_matched: 'The target branch does not match the branch filter.',
   all_changes_ignored: 'Every changed file is ignored, build output or binary.',
   no_changes: 'The pull request has no changed files. No review was done.',

@@ -4,6 +4,16 @@ import { describe, expect, it } from 'vitest'
 import { HowItWorks } from './HowItWorks'
 
 describe('HowItWorks', () => {
+  it('describes both auto-review modes', () => {
+    render(<HowItWorks />)
+
+    expect(
+      screen.getByText(
+        'With auto-review on, Reviewer checks every open pull request. With it off, only pull requests labeled ai-review are checked.',
+      ),
+    ).toBeTruthy()
+  })
+
   it('names the providers for a screen reader in a visually hidden line', () => {
     render(<HowItWorks />)
 

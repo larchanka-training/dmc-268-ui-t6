@@ -5,7 +5,7 @@ export type {
   RepositorySettingsFormHandle,
   RepositorySettingsFormProps,
 } from './ui/RepositorySettingsForm'
-export { autoReviewChoiceSaved } from './lib/autoReviewChoice'
+export { autoReviewChoiceSaved, autoReviewToggledMessage } from './lib/autoReviewChoice'
 export { RagSection } from './ui/RagSection'
 export type { RagSectionProps } from './ui/RagSection'
 export {
