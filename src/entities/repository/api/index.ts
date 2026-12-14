@@ -115,6 +115,7 @@ export function useRepositoryRulesStatus(
   } | null>(null)
   const query = useQuery({
     queryKey,
+    enabled: id !== '',
     queryFn: ({ signal }) => {
       const poll = pendingPoll.current
       if (

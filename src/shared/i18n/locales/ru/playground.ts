@@ -6,6 +6,15 @@ export const playground: Translation<typeof en> = {
   description:
     'Правки правил здесь не сохраняются в репозиторий и не влияют на ревью PR. Симуляция оплачивается из дневного бюджета workspace выбранного репозитория.',
   repository: 'Репозиторий (оплачивает)',
+  repositoryPlaceholder: 'Выберите репозиторий',
+  presetsLabel: 'Готовые примеры',
+  presets: {
+    sqlInjection: 'Тест на уязвимости (SQL Injection)',
+    architecture: 'Тест на правила архитектуры',
+    codeStyle: 'Тест на кодстайл',
+  },
+  presetNeedsRepository:
+    'Пример подставлен в редакторы, но симуляция не запущена. Сначала выберите репозиторий: симуляцию оплачивает репозиторий workspace из дневного бюджета.',
   rulesSource: 'Правила',
   fromRepository: 'Из .review/rules.md репозитория',
   defaultsOnly: 'Только дефолтные правила сервиса',
