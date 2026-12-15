@@ -37,30 +37,46 @@ function isActive(simulation: StoredSimulation): boolean {
   return simulation.gets < GETS_TO_FINISH
 }
 
+/** The n-th line a finding may name: of the code or, for a diff, of the new side of its first hunk. */
+function lineNamer({ mode, content }: RulesSimulationInput): (n: number) => number {
+  const hunk = mode === 'diff' ? /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/m.exec(content) : null
+  const first = hunk === null ? 1 : Number(hunk[1])
+  const count = hunk === null ? content.split('\n').length : Number(hunk[2] ?? 1)
+  return (n) => Math.max(1, first + Math.min(n, count) - 1)
+}
+
+/** The finding by the rules text, when there is one; it cites the first line that has any. */
+function findingsByRules(
+  { rulesMd }: RulesSimulationInput,
+  path: string,
+  at: (n: number) => number,
+): SimulationFinding[] {
+  const citedLine = rulesMd.split('\n').findIndex((line) => line.trim() !== '') + 1
+  return citedLine === 0
+    ? []
+    : [
+        {
+          path,
+          line: at(2),
+          startLine: at(1),
+          severity: 'high',
+          category: 'security',
+          title: 'Query built from user input',
+          body: 'The rules ask for parameterized queries; this one is built by concatenation.',
+          suggestion: null,
+          confidence: 0.86,
+          ruleName: '.review/rules.md',
+          requirementRefs: [{ startLine: citedLine, endLine: citedLine, checkId: null }],
+        },
+      ]
+}
+
 /** Findings by the rules text (when there is one), by a default check and by no rule. */
 function fixtureFindings(input: RulesSimulationInput): SimulationFinding[] {
-  const lineCount = input.content.split('\n').length
-  const at = (line: number): number => Math.min(line, lineCount)
+  const at = lineNamer(input)
   const path = input.path === '' ? 'snippet' : input.path
-  const byRules: SimulationFinding[] =
-    input.rulesMd.trim() === ''
-      ? []
-      : [
-          {
-            path,
-            line: at(2),
-            startLine: at(1),
-            severity: 'high',
-            category: 'security',
-            title: 'Query built from user input',
-            body: 'The rules ask for parameterized queries; this one is built by concatenation.',
-            suggestion: null,
-            confidence: 0.86,
-            ruleName: '.review/rules.md',
-          },
-        ]
   return [
-    ...byRules,
+    ...findingsByRules(input, path, at),
     {
       path,
       line: at(3),
@@ -72,6 +88,7 @@ function fixtureFindings(input: RulesSimulationInput): SimulationFinding[] {
       suggestion: null,
       confidence: 0.71,
       ruleName: 'service-defaults:E2',
+      requirementRefs: [{ startLine: 1, endLine: 1, checkId: 'E2' }],
     },
     {
       path,
@@ -84,6 +101,7 @@ function fixtureFindings(input: RulesSimulationInput): SimulationFinding[] {
       suggestion: 'total_price = 1',
       confidence: 0.55,
       ruleName: null,
+      requirementRefs: [],
     },
   ]
 }
