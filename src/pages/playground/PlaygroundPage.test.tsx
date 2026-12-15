@@ -986,6 +986,19 @@ describe('PlaygroundPage: findings in the code editor', () => {
     expect(highlighted(CODE)).toEqual(['two', 'three', 'five'])
   })
 
+  it('highlights the findings of a ready example, which runs without the Simulate button', async () => {
+    simulationBackend(succeeded([findingByRules]))
+    renderPage()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Тест на уязвимости (SQL Injection)' }),
+    )
+
+    await within(resultPanel()).findByRole('list', { name: 'Замечания симуляции' })
+    expect(highlighted(CODE)).toHaveLength(2)
+    expect(screen.getByText('Источник замечаний: 1')).toBeTruthy()
+  })
+
   it('highlights the lines of a diff that show the lines of the new file', async () => {
     simulationBackend(succeeded([{ ...findingByRules, line: 12, startLine: 11 }]))
     await readyPage('@@ -10,2 +10,3 @@\n kept\n-old\n+new\n+newer')
