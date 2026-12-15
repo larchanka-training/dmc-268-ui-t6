@@ -5,13 +5,13 @@ import {
   currentCompletions,
   startCompletion,
 } from '@codemirror/autocomplete'
-import { EditorState } from '@codemirror/state'
+import { EditorState, StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { StrictMode, useState, type JSX } from 'react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createRef, StrictMode, useState, type JSX } from 'react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CodeEditor, type CodeEditorProps } from './CodeEditor'
+import { CodeEditor, type CodeEditorHandle, type CodeEditorProps } from './CodeEditor'
 import styles from './CodeEditor.module.css'
 import { lineStartCompletions, type CodeEditorCompletion } from './editorExtensions'
 
@@ -334,6 +334,74 @@ describe('CodeEditor: highlighted lines', () => {
 
     expect(renderedLines()).toEqual(['', 'one', 'two'])
     expect(highlighted()).toEqual(['two'])
+  })
+})
+
+describe('CodeEditor: scroll to a line', () => {
+  // CodeMirror scrolls only an editor that has a height, and jsdom gives none.
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** The lines CodeMirror brings into view; the scroll itself is checked in a browser. */
+  function scrolledLines(): number[] {
+    const lines: number[] = []
+    view().dispatch({
+      effects: StateEffect.appendConfig.of(
+        EditorView.scrollHandler.of((editor, range) => {
+          lines.push(editor.state.doc.lineAt(range.head).number)
+          return true
+        }),
+      ),
+    })
+    return lines
+  }
+
+  it('brings the line into view, each time it is asked to', async () => {
+    const ref = createRef<CodeEditorHandle>()
+    render(<CodeEditor aria-label={LABEL} ref={ref} value={'one\ntwo\nthree'} />)
+    const lines = scrolledLines()
+
+    ref.current?.scrollToLine(2)
+    await waitFor(() => {
+      expect(lines).toEqual([2])
+    })
+    ref.current?.scrollToLine(2)
+    await waitFor(() => {
+      expect(lines).toEqual([2, 2])
+    })
+  })
+
+  it('goes to the last line for one past the end: the text may be shorter by now', async () => {
+    const ref = createRef<CodeEditorHandle>()
+    render(<CodeEditor aria-label={LABEL} ref={ref} value={'one\ntwo'} />)
+    const lines = scrolledLines()
+
+    ref.current?.scrollToLine(99)
+
+    await waitFor(() => {
+      expect(lines).toEqual([2])
+    })
+  })
+
+  it('leaves the focus and the cursor where they were', () => {
+    const ref = createRef<CodeEditorHandle>()
+    render(
+      <>
+        <button type="button">go</button>
+        <CodeEditor aria-label={LABEL} ref={ref} value={'one\ntwo'} />
+      </>,
+    )
+    screen.getByRole('button', { name: 'go' }).focus()
+
+    ref.current?.scrollToLine(2)
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'go' }))
+    expect(view().state.selection.main.head).toBe(0)
   })
 })
 

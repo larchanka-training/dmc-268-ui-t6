@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
-import { useLayoutEffect, useRef, type JSX } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, type JSX, type Ref } from 'react'
 
 import { cx } from '../lib/cx'
 import styles from './CodeEditor.module.css'
@@ -16,7 +16,16 @@ import {
   type CodeEditorDiagnostic,
 } from './editorExtensions'
 
+export interface CodeEditorHandle {
+  /**
+   * Brings a line, counted from 1, into view: inside the editor and, when the editor itself is out
+   * of sight, on the page. A line past the end is the last one. The focus and the cursor stay.
+   */
+  scrollToLine: (line: number) => void
+}
+
 export interface CodeEditorProps {
+  ref?: Ref<CodeEditorHandle>
   /**
    * The text. A new value replaces the text in the editor, without `onChange`. An edit is shown at
    * once and reported through `onChange`: keep it in state and pass it back. Unlike a controlled
@@ -52,6 +61,9 @@ const NO_LINES: readonly number[] = []
 const NO_DIAGNOSTICS: readonly CodeEditorDiagnostic[] = []
 const NO_COMPLETIONS: readonly CodeEditorCompletion[] = []
 
+/** Three lines of `editorTheme`, so that a line is not left at the very edge of the field. */
+const SCROLL_MARGIN = 63
+
 const attributes = new Compartment()
 const language = new Compartment()
 const readOnlyMode = new Compartment()
@@ -63,6 +75,7 @@ const completion = new Compartment()
  */
 export function CodeEditor(props: CodeEditorProps): JSX.Element {
   const {
+    ref,
     value,
     onChange,
     fileName,
@@ -114,6 +127,23 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
       viewRef.current = null
     }
   }, [])
+
+  // A method, not a prop: the same line asked for twice is two scrolls.
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToLine: (line) => {
+        const view = viewRef.current
+        if (!view) {
+          return
+        }
+        const { doc } = view.state
+        const { from } = doc.line(Math.min(Math.max(line, 1), doc.lines))
+        view.dispatch({ effects: EditorView.scrollIntoView(from, { yMargin: SCROLL_MARGIN }) })
+      },
+    }),
+    [],
+  )
 
   useLayoutEffect(() => {
     viewRef.current?.dispatch({
