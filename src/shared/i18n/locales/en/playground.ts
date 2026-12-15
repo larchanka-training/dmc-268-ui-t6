@@ -4,6 +4,15 @@ export const playground = {
   description:
     'Edits to the rules here are not saved to the repository and do not affect pull request reviews. A simulation is paid from the daily budget of the workspace of the selected repository.',
   repository: 'Repository (pays)',
+  repositoryPlaceholder: 'Select a repository',
+  presetsLabel: 'Examples',
+  presets: {
+    sqlInjection: 'SQL Injection vulnerability test',
+    architecture: 'Architecture rules test',
+    codeStyle: 'Code style test',
+  },
+  repositoryRequired:
+    'Select a repository to start a simulation: it is paid from the daily budget of the workspace of the selected repository.',
   rulesSource: 'Rules',
   fromRepository: 'From .review/rules.md of the repository',
   defaultsOnly: 'Only the default rules of the service',

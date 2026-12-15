@@ -24,6 +24,8 @@ import { diagnosticText, RulesStatusView } from '../../widgets/repository-rules'
 import styles from './PlaygroundPage.module.css'
 import { activeSimulationId, rejectedRulesDiagnostics } from './lib/simulationErrors'
 import type { SimulationLaunch } from './lib/simulationLaunch'
+import type { PlaygroundPreset } from './model/presets'
+import { PresetBar } from './ui/PresetBar'
 import { SimulationResult } from './ui/SimulationResult'
 
 type RulesSource = 'repository' | 'defaults'
@@ -102,24 +104,27 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
   const sourceId = useId()
   const fileNameId = useId()
   const resultId = useId()
-  const [chosenId, setChosenId] = useState<string | null>(null)
+  const [chosenId, setChosenId] = useState<string | null | undefined>(undefined)
   const [source, setSource] = useState<RulesSource>('repository')
   const [mode, setMode] = useState<Mode>('code')
   const [path, setPath] = useState('')
   const [code, setCode] = useState('')
-  // What the user typed into the rules editor, for one repository. The text the server sends, now
-  // or after a `pending` poll, is shown only until the user edits it: it never replaces an edit.
-  const [rulesDraft, setRulesDraft] = useState<{ repoId: string; text: string } | null>(null)
+  // What the user typed into the rules editor, for one repository (or `null` before picking one).
+  // The text the server sends, now or after a `pending` poll, is shown only until the user edits
+  // it: it never replaces an edit.
+  const [rulesDraft, setRulesDraft] = useState<{ repoId: string | null; text: string } | null>(null)
   const [launch, setLaunch] = useState<SimulationLaunch | null>(null)
   const resultHeadingRef = useRef<HTMLHeadingElement>(null)
   const start = useStartRulesSimulation()
   const simulation = useRulesSimulation(launch?.id ?? null)
 
-  const repository = repositories.find((item) => item.id === chosenId) ?? fallback
-  const rules = useRepositoryRulesStatusRetry(repository.id)
-  const status = rules.query.data
+  const repository =
+    chosenId === null ? null : (repositories.find((item) => item.id === chosenId) ?? fallback)
+  const rules = useRepositoryRulesStatusRetry(repository?.id ?? '')
+  const status = repository === null ? undefined : rules.query.data
   const fromRepository = source === 'repository'
-  const draft = rulesDraft?.repoId === repository.id ? rulesDraft.text : null
+  const repoKey = repository?.id ?? null
+  const draft = rulesDraft?.repoId === repoKey ? rulesDraft.text : null
   const rulesText = !fromRepository ? '' : (draft ?? serverRulesText(status))
   // The errors of rules a simulation was refused for point at lines of the text that was sent, and
   // those of an invalid file at lines of the file the server read: once the user edits the text they
@@ -129,6 +134,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
   const diagnostics =
     refused !== null &&
     fromRepository &&
+    repository !== null &&
     sent?.repoId === repository.id &&
     sent.input.rulesMd === rulesText
       ? editorDiagnostics(refused)
@@ -143,17 +149,18 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
   const stopped = simulation.isError && isFinalSimulationError(simulation.error)
   const busy = start.isPending || (launch !== null && !finished && !stopped)
   const rulesKnown = !fromRepository || draft !== null || serverRulesKnown(status)
-  const canSimulate = !busy && code.trim() !== '' && rulesKnown
+  const canSimulate = !busy && repository !== null && code.trim() !== '' && rulesKnown
 
-  function simulate(): void {
-    // The repository that pays is the one selected now, whatever is selected by the answer.
-    const paying = repository
+  function runSimulation(
+    paying: Repository,
+    input: { mode: Mode; path: string; content: string; rulesMd: string },
+  ): void {
     // The button blocks while the simulation runs: its focus goes to the result it waits for, not
     // to the top of the page (UI checklist §3b).
     resultHeadingRef.current?.focus()
     setLaunch(null)
     start.mutate(
-      { repoId: paying.id, input: { mode, path, content: code, rulesMd: rulesText } },
+      { repoId: paying.id, input },
       {
         onSuccess: ({ id }) => {
           setLaunch({ id, repositoryName: paying.fullName })
@@ -169,6 +176,45 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
     )
   }
 
+  function simulate(): void {
+    if (repository === null) {
+      return
+    }
+    // The repository that pays is the one selected now, whatever is selected by the answer.
+    runSimulation(repository, { mode, path, content: code, rulesMd: rulesText })
+  }
+
+  function applyPreset(preset: PlaygroundPreset): void {
+    if (busy) {
+      return
+    }
+    setMode(preset.mode)
+    setPath(preset.path)
+    setCode(preset.code)
+    setSource('repository')
+    setRulesDraft({ repoId: repoKey, text: preset.rulesMd })
+    if (repository === null) {
+      return
+    }
+    runSimulation(repository, {
+      mode: preset.mode,
+      path: preset.path,
+      content: preset.code,
+      rulesMd: preset.rulesMd,
+    })
+  }
+
+  function handleRepositoryChange(value: string | undefined): void {
+    const nextId = value ?? null
+    setChosenId(nextId)
+    setRulesDraft((current) => {
+      if (nextId === null) {
+        return current?.repoId === repoKey ? { repoId: null, text: current.text } : current
+      }
+      return current?.repoId === null ? { repoId: nextId, text: current.text } : current
+    })
+  }
+
   return (
     <>
       <Form className={styles.toolbar} component="div" layout="vertical">
@@ -177,11 +223,13 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
           htmlFor={repositoryId}
           label={t('playground.repository')}
         >
-          <Select
+          <Select<string>
+            allowClear
             id={repositoryId}
             options={repositories.map((item) => ({ value: item.id, label: item.fullName }))}
-            value={repository.id}
-            onChange={setChosenId}
+            placeholder={t('playground.repositoryPlaceholder')}
+            value={repository?.id}
+            onChange={handleRepositoryChange}
           />
         </Form.Item>
         <Form.Item className={styles.field} htmlFor={sourceId} label={t('playground.rulesSource')}>
@@ -196,6 +244,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
           />
         </Form.Item>
       </Form>
+      <PresetBar busy={busy} needsRepository={repository === null} onSelect={applyPreset} />
       <div className={styles.columns}>
         {/* A column that throws shows the block stub; the other one and what was typed stay. */}
         <ErrorBoundary>
@@ -238,7 +287,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
               />
             </div>
             <div className={styles.block}>
-              {fromRepository ? (
+              {fromRepository && repository !== null ? (
                 <RulesStatusView
                   provider={repository.provider}
                   rules={rules}
@@ -256,7 +305,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
                 readOnly={!fromRepository}
                 value={rulesText}
                 onChange={(text) => {
-                  setRulesDraft({ repoId: repository.id, text })
+                  setRulesDraft({ repoId: repoKey, text })
                 }}
               />
               {fromRepository ? null : (
