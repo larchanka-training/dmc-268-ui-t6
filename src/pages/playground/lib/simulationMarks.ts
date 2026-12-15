@@ -1,0 +1,36 @@
+import type { RulesSimulation, RulesSimulationInput } from '../../../entities/review'
+import { findingLines } from './findingLines'
+import type { SimulationLaunch } from './simulationLaunch'
+
+/** What the findings of a simulation point at in the texts that were sent. */
+export interface SimulationMarks {
+  /** The lines of the code editor, per finding in the order of the answer. */
+  code: readonly (readonly number[])[]
+}
+
+export const NO_MARKS: SimulationMarks = { code: [] }
+
+export function simulationMarks(
+  launch: SimulationLaunch | null,
+  simulation: RulesSimulation | undefined,
+): SimulationMarks {
+  const input = launch?.input ?? null
+  if (input === null || simulation?.status !== 'succeeded') {
+    return NO_MARKS
+  }
+  return { code: findingLines(simulation.findings, input) }
+}
+
+/** Whether the editors still hold what was sent: an edit moves the lines the findings name. */
+export function holdsSentText(
+  launch: SimulationLaunch | null,
+  editors: Pick<RulesSimulationInput, 'mode' | 'content' | 'rulesMd'>,
+): boolean {
+  const input = launch?.input ?? null
+  return (
+    input !== null &&
+    input.mode === editors.mode &&
+    input.content === editors.content &&
+    input.rulesMd === editors.rulesMd
+  )
+}

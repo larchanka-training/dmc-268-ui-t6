@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { currentCompletions, startCompletion } from '@codemirror/autocomplete'
+import { StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -68,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   setMockTransport(null)
   crash.result = false
 })
@@ -957,6 +959,132 @@ describe('PlaygroundPage: simulation errors', () => {
     ).toBeTruthy()
     expect(within(resultPanel()).queryByText('Замечаний нет')).toBeNull()
     expect(simulateButton()).toHaveProperty('disabled', false)
+  })
+})
+
+describe('PlaygroundPage: findings in the code editor', () => {
+  const CODE_LINES = 'one\ntwo\nthree\nfour\nfive'
+
+  function highlighted(name: string): string[] {
+    return [...editor(name).dom.querySelectorAll('.cm-rv-line-highlighted')].map(
+      (line) => line.textContent,
+    )
+  }
+
+  /** The page with the findings of a simulation of `code` on the screen. */
+  async function simulated(findings: object[], code = CODE_LINES): Promise<void> {
+    simulationBackend(succeeded(findings))
+    await readyPage(code)
+    fireEvent.click(simulateButton())
+    await within(resultPanel()).findByRole('list', { name: 'Замечания симуляции' })
+  }
+
+  it('highlights the lines of every finding', async () => {
+    await simulated([findingByRules, { ...findingByDefaults, line: 5 }])
+
+    expect(highlighted(CODE)).toEqual(['two', 'three', 'five'])
+  })
+
+  it('highlights the lines of a diff that show the lines of the new file', async () => {
+    simulationBackend(succeeded([{ ...findingByRules, line: 12, startLine: 11 }]))
+    await readyPage('@@ -10,2 +10,3 @@\n kept\n-old\n+new\n+newer')
+    fireEvent.click(screen.getByRole('radio', { name: 'Дифф' }))
+
+    fireEvent.click(simulateButton())
+
+    await waitFor(() => {
+      expect(highlighted(CODE)).toEqual(['+new', '+newer'])
+    })
+  })
+
+  it.each<[string, () => void | Promise<void>]>([
+    [
+      'the code',
+      () => {
+        typeInto(CODE, '!')
+      },
+    ],
+    [
+      'the rules',
+      () => {
+        typeInto(RULES_TEXT, '!')
+      },
+    ],
+    ['the rules source', () => choose(RULES_SOURCE, 'Только дефолтные правила сервиса')],
+    [
+      'the mode',
+      () => {
+        fireEvent.click(screen.getByRole('radio', { name: 'Дифф' }))
+      },
+    ],
+  ])(
+    'takes the highlight off once the user changes %s, and keeps the findings',
+    async (_, edit) => {
+      await simulated([findingByRules])
+      expect(highlighted(CODE)).toEqual(['two', 'three'])
+
+      await edit()
+
+      await waitFor(() => {
+        expect(highlighted(CODE)).toEqual([])
+      })
+      expect(within(resultPanel()).getByText('Query built from user input')).toBeTruthy()
+    },
+  )
+
+  it('scrolls the code editor to the first line of the finding on a click, after an edit too', async () => {
+    // CodeMirror scrolls only an editor that has a height, and jsdom gives none.
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100)
+    await simulated([findingByRules, { ...findingByDefaults, line: 5 }])
+    const lines: number[] = []
+    act(() => {
+      editor(CODE).dispatch({
+        effects: StateEffect.appendConfig.of(
+          EditorView.scrollHandler.of((view, range) => {
+            lines.push(view.state.doc.lineAt(range.head).number)
+            return true
+          }),
+        ),
+      })
+    })
+
+    fireEvent.click(within(resultPanel()).getByRole('button', { name: 'Строки 2–3' }))
+    await waitFor(() => {
+      expect(lines).toEqual([2])
+    })
+
+    typeInto(CODE, '!')
+    fireEvent.click(within(resultPanel()).getByRole('button', { name: 'Строка 5' }))
+    await waitFor(() => {
+      expect(lines).toEqual([2, 5])
+    })
+  })
+
+  it('has no link for a finding on a line the sent text does not show', async () => {
+    await simulated([{ ...findingByDefaults, line: 99 }])
+
+    expect(within(resultPanel()).getByText('Строка 99')).toBeTruthy()
+    expect(within(resultPanel()).queryByRole('button', { name: 'Строка 99' })).toBeNull()
+  })
+
+  it('marks nothing for a simulation started earlier: its code and rules are not known', async () => {
+    withMockTransportOverlay((endpoint) => {
+      if (endpoint.method === 'POST' && endpoint.path.endsWith('/rules-simulations')) {
+        return Promise.reject(
+          new ApiError(409, 'Conflict', { detail: 'active_simulation_exists', id: SIMULATION_ID }),
+        )
+      }
+      return endpoint.path.startsWith('/rules-simulations/')
+        ? Promise.resolve(succeeded([findingByRules]))
+        : undefined
+    })
+    await readyPage(CODE_LINES)
+
+    fireEvent.click(simulateButton())
+
+    expect(await within(resultPanel()).findByText('Строки 2–3')).toBeTruthy()
+    expect(highlighted(CODE)).toEqual([])
+    expect(within(resultPanel()).queryByRole('button', { name: 'Строки 2–3' })).toBeNull()
   })
 })
 

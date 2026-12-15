@@ -1,4 +1,4 @@
-import { Alert, Empty, Typography } from 'antd'
+import { Alert, Button, Empty, Typography } from 'antd'
 import type { JSX } from 'react'
 
 import {
@@ -32,6 +32,9 @@ export interface SimulationResultProps {
   simulation: RulesSimulation | undefined
   /** The last failed GET; the asking goes on through a server failure and stops on a final one. */
   readError: Error | null
+  /** The lines of the code editor each finding is about, in the order of the findings. */
+  codeLines: readonly (readonly number[])[]
+  onShowLine: (line: number) => void
 }
 
 /** A simulation costs a cent or so: below a dollar it keeps four decimals, `formatUsd` two. */
@@ -48,7 +51,13 @@ function Progress(props: { text: string }): JSX.Element {
   )
 }
 
-function FindingItem({ finding }: { finding: SimulationFinding }): JSX.Element {
+function FindingItem(props: {
+  finding: SimulationFinding
+  /** The line of the code editor it starts on; undefined when the editor does not show it. */
+  codeLine: number | undefined
+  onShowLine: (line: number) => void
+}): JSX.Element {
+  const { finding, codeLine, onShowLine } = props
   const { t } = useTranslation()
   const tag = SEVERITY_TAG[finding.severity]
   const { line, startLine, ruleName } = finding
@@ -72,7 +81,20 @@ function FindingItem({ finding }: { finding: SimulationFinding }): JSX.Element {
       </div>
       <Typography.Paragraph className={styles.body}>{finding.body}</Typography.Paragraph>
       <div className={styles.meta}>
-        <span>{lines}</span>
+        {codeLine === undefined ? (
+          <span>{lines}</span>
+        ) : (
+          <Button
+            className={styles.line}
+            onClick={() => {
+              onShowLine(codeLine)
+            }}
+            size="small"
+            type="link"
+          >
+            {lines}
+          </Button>
+        )}
         <Tag variant="outline">{ruleName === RULES_FILE ? <code>{source}</code> : source}</Tag>
         <span>{t('playground.confidence', { percent: formatPercent(finding.confidence) })}</span>
       </div>
@@ -115,11 +137,13 @@ function PendingSimulation(props: {
   )
 }
 
-function FinishedSimulation(props: {
-  launch: SimulationLaunch
-  simulation: Exclude<RulesSimulation, { status: 'queued' | 'running' }>
-}): JSX.Element {
-  const { launch, simulation } = props
+function FinishedSimulation(
+  props: Pick<SimulationResultProps, 'codeLines' | 'onShowLine'> & {
+    launch: SimulationLaunch
+    simulation: Exclude<RulesSimulation, { status: 'queued' | 'running' }>
+  },
+): JSX.Element {
+  const { launch, simulation, codeLines, onShowLine } = props
   const { t } = useTranslation()
   const cost = simulationCost(simulation.costUsd)
   return (
@@ -141,7 +165,12 @@ function FinishedSimulation(props: {
         <ul aria-label={t('playground.findings')} className={styles.findings}>
           {simulation.findings.map((finding, index) => (
             // A finding has no id: the list is replaced whole, never reordered.
-            <FindingItem finding={finding} key={index} />
+            <FindingItem
+              codeLine={codeLines[index]?.[0]}
+              finding={finding}
+              key={index}
+              onShowLine={onShowLine}
+            />
           ))}
         </ul>
       )}
@@ -151,7 +180,7 @@ function FinishedSimulation(props: {
 
 /** The right column of the playground: the progress, the cost and the findings of a simulation. */
 export function SimulationResult(props: SimulationResultProps): JSX.Element {
-  const { starting, startError, launch, simulation, readError } = props
+  const { starting, startError, launch, simulation, readError, codeLines, onShowLine } = props
   const { t } = useTranslation()
 
   if (starting) {
@@ -170,5 +199,12 @@ export function SimulationResult(props: SimulationResultProps): JSX.Element {
   ) {
     return <PendingSimulation readError={readError} simulation={simulation} />
   }
-  return <FinishedSimulation launch={launch} simulation={simulation} />
+  return (
+    <FinishedSimulation
+      codeLines={codeLines}
+      launch={launch}
+      onShowLine={onShowLine}
+      simulation={simulation}
+    />
+  )
 }

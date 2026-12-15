@@ -1,5 +1,5 @@
 import { Alert, Button, Empty, Form, Input, Select, Skeleton } from 'antd'
-import { useId, useRef, useState, type JSX } from 'react'
+import { useId, useMemo, useRef, useState, type JSX } from 'react'
 
 import {
   useRepositories,
@@ -15,7 +15,7 @@ import {
 } from '../../entities/review'
 import { useTranslation } from '../../shared/i18n'
 import { ErrorBoundary, LinkButton, PageHeader, Segmented } from '../../shared/ui'
-import { CodeEditor } from '../../shared/ui/CodeEditor/CodeEditor'
+import { CodeEditor, type CodeEditorHandle } from '../../shared/ui/CodeEditor/CodeEditor'
 import type {
   CodeEditorCompletion,
   CodeEditorDiagnostic,
@@ -24,6 +24,7 @@ import { diagnosticText, RulesStatusView } from '../../widgets/repository-rules'
 import styles from './PlaygroundPage.module.css'
 import { activeSimulationId, rejectedRulesDiagnostics } from './lib/simulationErrors'
 import type { SimulationLaunch } from './lib/simulationLaunch'
+import { holdsSentText, NO_MARKS, simulationMarks } from './lib/simulationMarks'
 import type { PlaygroundPreset } from './model/presets'
 import { PresetBar } from './ui/PresetBar'
 import { SimulationResult } from './ui/SimulationResult'
@@ -115,6 +116,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
   const [rulesDraft, setRulesDraft] = useState<{ repoId: string | null; text: string } | null>(null)
   const [launch, setLaunch] = useState<SimulationLaunch | null>(null)
   const resultHeadingRef = useRef<HTMLHeadingElement>(null)
+  const codeEditorRef = useRef<CodeEditorHandle>(null)
   const start = useStartRulesSimulation()
   const simulation = useRulesSimulation(launch?.id ?? null)
 
@@ -141,6 +143,12 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
       : fromRepository && draft === null
         ? rulesDiagnostics(status)
         : NO_DIAGNOSTICS
+  const marks = useMemo(() => simulationMarks(launch, simulation.data), [launch, simulation.data])
+  // The findings name lines of the text that was sent: an edit of either text takes the highlight
+  // off both, not to mark other lines.
+  const shownMarks = holdsSentText(launch, { mode, content: code, rulesMd: rulesText })
+    ? marks
+    : NO_MARKS
   // The 409 that names a running simulation is not an error: the page follows that simulation.
   const startError =
     start.error !== null && activeSimulationId(start.error) === null ? start.error : null
@@ -163,13 +171,13 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
       { repoId: paying.id, input },
       {
         onSuccess: ({ id }) => {
-          setLaunch({ id, repositoryName: paying.fullName })
+          setLaunch({ id, repositoryName: paying.fullName, input })
         },
         onError: (error) => {
           // A simulation of this user is still running (say, from before a reload): follow it.
           const id = activeSimulationId(error)
           if (id !== null) {
-            setLaunch({ id, repositoryName: null })
+            setLaunch({ id, repositoryName: null, input: null })
           }
         },
       },
@@ -282,6 +290,8 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
               <CodeEditor
                 aria-label={t('playground.code')}
                 fileName={mode === 'diff' ? DIFF_FILE_NAME : path}
+                highlightedLines={shownMarks.code.flat()}
+                ref={codeEditorRef}
                 value={code}
                 onChange={setCode}
               />
@@ -328,7 +338,9 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
               {t('playground.simulate')}
             </Button>
             <SimulationResult
+              codeLines={marks.code}
               launch={launch}
+              onShowLine={(line) => codeEditorRef.current?.scrollToLine(line)}
               readError={simulation.error}
               simulation={simulation.data}
               startError={startError}

@@ -45,6 +45,11 @@
   font-size: var(--rv-fs-xs);
 }
 
+/* The text of the link starts where the text of the finding does, not its padding. */
+.line {
+  margin-inline-start: -8px;
+}
+
 .meta code {
   font-family: var(--rv-font-mono);
   font-size: var(--rv-fs-xs);
