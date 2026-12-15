@@ -28,6 +28,17 @@ export const RulesSimulationAcceptedSchema = z.object({
 export type RulesSimulationAccepted = z.infer<typeof RulesSimulationAcceptedSchema>
 
 /**
+ * What a finding rests on (api#311, Part 5, optional): the verifier's `requirement_refs` without
+ * `block_id`. With `checkId: null` the lines are of `rulesMd`; else they are of the text of that
+ * default check, which the UI does not have.
+ */
+const RequirementRefSchema = z.object({
+  startLine: z.int().min(1),
+  endLine: z.int().min(1),
+  checkId: z.string().nullable(),
+})
+
+/**
  * One finding (api#311, Part 4). Lines are of the pasted code, or of the right side of a diff;
  * `ruleName` is RULES_FORMAT_SPEC §8.2: `.review/rules.md`, `service-defaults:<ID>` or null.
  */
@@ -42,6 +53,8 @@ export const SimulationFindingSchema = z.object({
   suggestion: z.string().nullable(),
   confidence: z.number().min(0).max(1),
   ruleName: z.string().nullable(),
+  /** Null when the verifier did not run; absent until api#311 Part 5. */
+  requirementRefs: z.array(RequirementRefSchema).nullish(),
 })
 export type SimulationFinding = z.infer<typeof SimulationFindingSchema>
 

@@ -319,6 +319,7 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
                 completions={RULES_COMPLETIONS}
                 diagnostics={diagnostics}
                 fileName=".review/rules.md"
+                highlightedLines={shownMarks.rules}
                 readOnly={!fromRepository}
                 value={rulesText}
                 onChange={(text) => {

@@ -107,6 +107,13 @@ function editorText(name: string): string {
   return editor(name).state.doc.toString()
 }
 
+/** The text of the lines an editor highlights. */
+function highlighted(name: string): string[] {
+  return [...editor(name).dom.querySelectorAll('.cm-rv-line-highlighted')].map(
+    (line) => line.textContent,
+  )
+}
+
 /**
  * A keystroke as CodeMirror sees it: an edit by the user, reported through `onChange`. The render it
  * causes happens at once, as a browser does before the next click.
@@ -965,12 +972,6 @@ describe('PlaygroundPage: simulation errors', () => {
 describe('PlaygroundPage: findings in the code editor', () => {
   const CODE_LINES = 'one\ntwo\nthree\nfour\nfive'
 
-  function highlighted(name: string): string[] {
-    return [...editor(name).dom.querySelectorAll('.cm-rv-line-highlighted')].map(
-      (line) => line.textContent,
-    )
-  }
-
   /** The page with the findings of a simulation of `code` on the screen. */
   async function simulated(findings: object[], code = CODE_LINES): Promise<void> {
     simulationBackend(succeeded(findings))
@@ -1136,6 +1137,49 @@ describe('PlaygroundPage: the rules that fired', () => {
     })
     // The list is about the result, not about the text.
     expect(within(resultPanel()).getByRole('list', { name: 'Сработали правила' })).toBeTruthy()
+  })
+
+  it('highlights the lines of the rules a finding cites, until the user edits a text', async () => {
+    const [first, second, third] = fixtureText(UI_REPO.id).split('\n')
+    await simulated([
+      { ...findingByRules, requirementRefs: [{ startLine: 1, endLine: 2, checkId: null }] },
+      { ...findingByRules, requirementRefs: [{ startLine: 3, endLine: 3, checkId: null }] },
+    ])
+    expect(highlighted(RULES_TEXT)).toEqual([first, second, third])
+
+    typeInto(RULES_TEXT, '!')
+
+    await waitFor(() => {
+      expect(highlighted(RULES_TEXT)).toEqual([])
+    })
+  })
+
+  it('marks the rules editor without lines when no finding cites one', async () => {
+    await simulated([findingByRules, { ...findingByRules, requirementRefs: null }])
+
+    expect(screen.getByText(MARK)).toBeTruthy()
+    expect(highlighted(RULES_TEXT)).toEqual([])
+  })
+
+  it('highlights only what the findings of the rules file cite in that file', async () => {
+    await simulated([
+      {
+        ...findingByDefaults,
+        requirementRefs: [
+          { startLine: 1, endLine: 1, checkId: 'E2' },
+          { startLine: 1, endLine: 1, checkId: null },
+        ],
+      },
+      {
+        ...findingByRules,
+        requirementRefs: [
+          { startLine: 2, endLine: 2, checkId: 'E2' },
+          { startLine: 3, endLine: 2_000_000_000, checkId: null },
+        ],
+      },
+    ])
+
+    expect(highlighted(RULES_TEXT)).toEqual(fixtureText(UI_REPO.id).split('\n').slice(2))
   })
 
   it('does not mark the rules editor when only default checks fired', async () => {
