@@ -18,10 +18,9 @@ import {
   simulationStartErrorMessage,
 } from '../lib/simulationErrors'
 import type { SimulationLaunch } from '../lib/simulationLaunch'
+import { FiredRules } from './FiredRules'
+import { RuleSource } from './RuleSource'
 import styles from './SimulationResult.module.css'
-
-const RULES_FILE = '.review/rules.md'
-const DEFAULT_CHECK_PREFIX = 'service-defaults:'
 
 export interface SimulationResultProps {
   /** The POST is on its way. */
@@ -60,17 +59,11 @@ function FindingItem(props: {
   const { finding, codeLine, onShowLine } = props
   const { t } = useTranslation()
   const tag = SEVERITY_TAG[finding.severity]
-  const { line, startLine, ruleName } = finding
+  const { line, startLine } = finding
   const lines =
     startLine !== null && startLine < line
       ? t('playground.lines', { start: startLine, end: line })
       : t('playground.line', { line })
-  const source =
-    ruleName === null
-      ? t('playground.noRule')
-      : ruleName.startsWith(DEFAULT_CHECK_PREFIX)
-        ? t('playground.defaultCheck', { id: ruleName.slice(DEFAULT_CHECK_PREFIX.length) })
-        : ruleName
   return (
     <li className={styles.finding}>
       <div className={styles.head}>
@@ -95,7 +88,7 @@ function FindingItem(props: {
             {lines}
           </Button>
         )}
-        <Tag variant="outline">{ruleName === RULES_FILE ? <code>{source}</code> : source}</Tag>
+        <RuleSource ruleName={finding.ruleName} />
         <span>{t('playground.confidence', { percent: formatPercent(finding.confidence) })}</span>
       </div>
     </li>
@@ -162,17 +155,20 @@ function FinishedSimulation(
       {simulation.status === 'failed' ? null : simulation.findings.length === 0 ? (
         <Empty description={t('playground.noFindings')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
       ) : (
-        <ul aria-label={t('playground.findings')} className={styles.findings}>
-          {simulation.findings.map((finding, index) => (
-            // A finding has no id: the list is replaced whole, never reordered.
-            <FindingItem
-              codeLine={codeLines[index]?.[0]}
-              finding={finding}
-              key={index}
-              onShowLine={onShowLine}
-            />
-          ))}
-        </ul>
+        <>
+          <FiredRules findings={simulation.findings} />
+          <ul aria-label={t('playground.findings')} className={styles.findings}>
+            {simulation.findings.map((finding, index) => (
+              // A finding has no id: the list is replaced whole, never reordered.
+              <FindingItem
+                codeLine={codeLines[index]?.[0]}
+                finding={finding}
+                key={index}
+                onShowLine={onShowLine}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </>
   )

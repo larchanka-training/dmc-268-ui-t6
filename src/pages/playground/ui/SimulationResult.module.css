@@ -5,6 +5,27 @@
   color: var(--rv-text-2);
 }
 
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rulesTitle {
+  color: var(--rv-text-2);
+  font-size: var(--rv-fs-xs);
+  font-weight: 500;
+}
+
+.rulesList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .findings {
   display: flex;
   flex-direction: column;

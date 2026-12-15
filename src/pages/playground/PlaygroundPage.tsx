@@ -14,7 +14,7 @@ import {
   useStartRulesSimulation,
 } from '../../entities/review'
 import { useTranslation } from '../../shared/i18n'
-import { ErrorBoundary, LinkButton, PageHeader, Segmented } from '../../shared/ui'
+import { ErrorBoundary, LinkButton, PageHeader, Segmented, Tag } from '../../shared/ui'
 import { CodeEditor, type CodeEditorHandle } from '../../shared/ui/CodeEditor/CodeEditor'
 import type {
   CodeEditorCompletion,
@@ -304,9 +304,16 @@ function Playground({ repositories, fallback }: PlaygroundProps): JSX.Element {
                   showFileText={false}
                 />
               ) : null}
-              <span aria-hidden className={styles.label}>
-                {t('playground.rulesText')}
-              </span>
+              <div className={styles.labelRow}>
+                <span aria-hidden className={styles.label}>
+                  {t('playground.rulesText')}
+                </span>
+                {shownMarks.rulesFindings === 0 ? null : (
+                  <Tag tone="info">
+                    {t('playground.sourceOfFindings', { count: shownMarks.rulesFindings })}
+                  </Tag>
+                )}
+              </div>
               <CodeEditor
                 aria-label={t('playground.rulesText')}
                 completions={RULES_COMPLETIONS}

@@ -36,6 +36,10 @@ export const playground = {
   running: 'Reviewing…',
   findings: 'Simulation findings',
   noFindings: 'No findings',
+  rulesFired: 'Rules that fired',
+  findingsCount_one: '{{count}} finding',
+  findingsCount_other: '{{count}} findings',
+  sourceOfFindings: 'Source of findings: {{count}}',
   cost: 'Simulation cost: {{cost}}. Charged to the daily budget of the workspace of {{repository}}.',
   costEarlier:
     'Simulation cost: {{cost}}. Charged to the daily budget of the workspace of the repository it was started on.',

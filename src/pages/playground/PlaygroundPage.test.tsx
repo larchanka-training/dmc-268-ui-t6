@@ -1088,6 +1088,63 @@ describe('PlaygroundPage: findings in the code editor', () => {
   })
 })
 
+describe('PlaygroundPage: the rules that fired', () => {
+  const MARK = /^Источник замечаний/
+
+  async function simulated(findings: object[]): Promise<void> {
+    simulationBackend(succeeded(findings))
+    await readyPage('one\ntwo\nthree\nfour')
+    fireEvent.click(simulateButton())
+    await within(resultPanel()).findByRole('list', { name: 'Замечания симуляции' })
+  }
+
+  it('lists the rules file first and each default check, with the number of their findings', async () => {
+    await simulated([
+      { ...findingByDefaults, ruleName: 'service-defaults:SEC1' },
+      findingByDefaults,
+      findingByRules,
+      findingByNoRule,
+      { ...findingByDefaults, ruleName: 'service-defaults:SEC1' },
+    ])
+
+    const list = within(resultPanel()).getByRole('list', { name: 'Сработали правила' })
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '.review/rules.md1 замечание',
+      'Проверка по умолчанию SEC12 замечания',
+      'Проверка по умолчанию E21 замечание',
+    ])
+  })
+
+  it('has no list when no finding names a rule', async () => {
+    await simulated([findingByNoRule])
+
+    expect(within(resultPanel()).queryByRole('list', { name: 'Сработали правила' })).toBeNull()
+  })
+
+  it('marks the rules editor as the source until the user edits a text', async () => {
+    await simulated([findingByRules, findingByDefaults, findingByRules])
+    expect(screen.getByText(MARK).textContent).toBe('Источник замечаний: 2')
+
+    typeInto(CODE, '!')
+
+    await waitFor(() => {
+      expect(screen.queryByText(MARK)).toBeNull()
+    })
+    // The list is about the result, not about the text.
+    expect(within(resultPanel()).getByRole('list', { name: 'Сработали правила' })).toBeTruthy()
+  })
+
+  it('does not mark the rules editor when only default checks fired', async () => {
+    await simulated([findingByDefaults, findingByNoRule])
+
+    expect(screen.queryByText(MARK)).toBeNull()
+  })
+})
+
 describe('PlaygroundPage: a column that fails', () => {
   it('shows the block stub in place of the result column and keeps the inputs working', async () => {
     crash.result = true
