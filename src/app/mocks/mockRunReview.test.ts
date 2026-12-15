@@ -328,4 +328,15 @@ describe('purged mock run (#243)', () => {
     const names = new Set(diff.map((file) => file.filename))
     expect(detail.findings.filter((item) => !names.has(item.file))).toEqual([])
   })
+
+  it('uses a pull request number distinct from every other mock run in its repository', () => {
+    const purged = purgedSession()
+    const collisions = mockRunsListPage.items.filter(
+      (run) =>
+        run.id !== purged.id &&
+        run.pullRequest.repo === purged.pullRequest.repo &&
+        run.pullRequest.number === purged.pullRequest.number,
+    )
+    expect(collisions).toEqual([])
+  })
 })

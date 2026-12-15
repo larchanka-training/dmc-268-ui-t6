@@ -439,6 +439,7 @@ src/pages/runs/RunDetailPage.empty.test.tsx
 src/pages/runs/RunDetailPage.filters.test.tsx
 src/pages/runs/RunDetailPage.module.css
 src/pages/runs/RunDetailPage.progress.test.tsx
+src/pages/runs/RunDetailPage.purged.test.tsx
 src/pages/runs/RunDetailPage.search.test.tsx
 src/pages/runs/RunDetailPage.test.tsx
 src/pages/runs/RunDetailPage.tsx
@@ -647,6 +648,7 @@ src/widgets/diff-viewer/ui/InlineComment.test.tsx
 src/widgets/diff-viewer/ui/InlineComment.tsx
 src/widgets/diff-viewer/ui/LoadMoreContext.tsx
 src/widgets/diff-viewer/ui/RunDiff.filters.test.tsx
+src/widgets/diff-viewer/ui/RunDiff.purged.test.tsx
 src/widgets/diff-viewer/ui/RunDiff.test.tsx
 src/widgets/diff-viewer/ui/RunDiff.tsx
 src/widgets/diff-viewer/ui/diff-layout.css
@@ -1563,9 +1565,12 @@ Summary-only прогон (дифф больше 3 000 строк, Р-15 в [SD 
 выводить из содержимого `patch`. `RawFileDiff.patch` — обязательный `string | null` (отсутствие поля
 по-прежнему отклоняется), `RunSession.summaryOnly` — обязательный `boolean`, как `cancelRequested`.
 
-Run detail (Ф-16; [PIPELINE_SPEC §11][ps-11], схема `RunDetail` в [`openapi.yaml`][openapi]): Zod —
+Run detail (Ф-16; [PIPELINE_SPEC §11][ps-11], [§1.2][ps-1] для очищенных прогонов, схема `RunDetail` в [`openapi.yaml`][openapi]): Zod —
 `RunDetailSchema` в `entities/run`: все пять полей сверх `RunSession` обязательные, `summary`, `verdict` и
-`budget` — nullable, `findings` и `severityCounts` — нет; ответ без них — ошибка разбора.
+`budget` — nullable, `findings` и `severityCounts` — нет; ответ без них — ошибка разбора. Шестое поле,
+`dataPurged` (api#457: задача очистки стёрла текст диффа), тоже обязательно по контракту API, но в Zod
+задано как `z.boolean().default(false)`, поэтому ответ старого API без этого поля разбирается как
+«не очищен» (`false`).
 Элементы `findings[]` валидируются через `FindingViewSchema` из `entities/review` (`entities/run/api/index.ts`) —
 единственное осознанное пересечение слайсов run→review на границе парсинга API.
 Карточки строятся по `findings` (`FindingView`, якорь `endLine ?? newLine`, §6).
@@ -1872,13 +1877,13 @@ PATCH с переключателя, ничем другим не дополня
 
 Компоненты (`src/widgets/diff-viewer/`):
 
-| Компонент         | Файл                     | Props                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DiffViewer`      | `ui/DiffViewer.tsx`      | `file: FileDiff`, `findings?: FindingView[]`, `comments?: ReviewComment[]`, `totalLines?: number`, `diffTotalLines?: number`, `searchActive?: boolean`, `onLoadMore?: (gap: ContextGap) => void`                                                                                                                                                                                                                                                                           |
-| `InlineComment`   | `ui/InlineComment.tsx`   | `finding: FindingView`, `file?: FileDiff`, `defaultExpanded?: boolean`, `showFile?: boolean` — находка или комментарий, привязанный к строке диффа (виджет `react-diff-view`); свёрнут, пока не раскрыт или не задан `defaultExpanded`; `showFile` называет файл в шапке карточки                                                                                                                                                                                          |
-| `DiffSuggestion`  | `ui/DiffSuggestion.tsx`  | `filename: string`, `removedLines: string[]`, `addedText: string` — правка из `suggestion` находки, через `<Diff>`                                                                                                                                                                                                                                                                                                                                                         |
-| `LoadMoreContext` | `ui/LoadMoreContext.tsx` | кнопка дочитывания контекста в зазоре между хунками                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `RunDiff`         | `ui/RunDiff.tsx`         | `summaryOnly: boolean`, `files: FileDiff[]`, `findings: FindingView[]`, `comments?: ReviewComment[]`, `budgetFiles?: FileDiff[]`, `fileTotalLines?`, `onLoadMore?`, `filters?: FindingFilters`, `onFiltersChange?`, `onFiltersQueryChange?`, `onFiltersReset?`, `commentsPending?: boolean`, `findingsPending?: boolean`, `findingsExpected?: boolean`, `filtersNavigationKey?: number`, `subscribeToFiltersNavigation?: SubscribeFilterNavigation` — дифф прогона целиком |
+| Компонент         | Файл                     | Props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DiffViewer`      | `ui/DiffViewer.tsx`      | `file: FileDiff`, `findings?: FindingView[]`, `comments?: ReviewComment[]`, `totalLines?: number`, `diffTotalLines?: number`, `searchActive?: boolean`, `onLoadMore?: (gap: ContextGap) => void`                                                                                                                                                                                                                                                                                                   |
+| `InlineComment`   | `ui/InlineComment.tsx`   | `finding: FindingView`, `file?: FileDiff`, `defaultExpanded?: boolean`, `showFile?: boolean` — находка или комментарий, привязанный к строке диффа (виджет `react-diff-view`); свёрнут, пока не раскрыт или не задан `defaultExpanded`; `showFile` называет файл в шапке карточки                                                                                                                                                                                                                  |
+| `DiffSuggestion`  | `ui/DiffSuggestion.tsx`  | `filename: string`, `removedLines: string[]`, `addedText: string` — правка из `suggestion` находки, через `<Diff>`                                                                                                                                                                                                                                                                                                                                                                                 |
+| `LoadMoreContext` | `ui/LoadMoreContext.tsx` | кнопка дочитывания контекста в зазоре между хунками                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `RunDiff`         | `ui/RunDiff.tsx`         | `summaryOnly: boolean`, `dataPurged?: boolean`, `files: FileDiff[]`, `findings: FindingView[]`, `comments?: ReviewComment[]`, `budgetFiles?: FileDiff[]`, `fileTotalLines?`, `onLoadMore?`, `filters?: FindingFilters`, `onFiltersChange?`, `onFiltersQueryChange?`, `onFiltersReset?`, `commentsPending?: boolean`, `findingsPending?: boolean`, `findingsExpected?: boolean`, `filtersNavigationKey?: number`, `subscribeToFiltersNavigation?: SubscribeFilterNavigation` — дифф прогона целиком |
 
 Поток данных:
 
@@ -1916,23 +1921,35 @@ flowchart LR
 строка по-прежнему бросает ошибку. Флаг отделяет «диффа нет в снимке» от «бинарный или пустой
 дифф»: `DiffViewer` проверяет `hasPatch` раньше и показывает «Без диффа».
 
-Summary-only прогон рисует `RunDiff`: при `summaryOnly: true` — `Alert` «Дифф слишком большой»
-(больше 3 000 строк, построчного ревью нет) и список имён файлов, без `DiffViewer` и хунков; при
-`false` — `DiffViewer` на каждый файл (имя файла он выводит, находки по `finding.file` отбирает сам;
-комментарии ревью `RunDiff` заранее сливает с находками через `mergeFindings`, `lib/mergeFindings.ts`).
-В summary-only все `run.findings` показываются по одному разу в общем блоке «Замечания вне диффа»,
-в том числе для файлов с `patch` и чанками; комментарии `/comments` в эту ветку не добавляются.
-После larchanka-training/dmc-268-api-t6#365 новые summary-only прогоны не вызывают модель;
-находки в этой ветке возможны у более ранних прогонов.
-В обычном прогоне сливаются все комментарии: если файла нет в `/diff`, `hasPatch: false` или
-чанки пусты, карточка попадает в общий блок «Замечания вне диффа» ровно один раз (#114).
-У файлов с чанками сохраняются инлайн-карточки и отдельный блок вне строк конкретного файла.
-Карточка общего блока называет свой файл (`showFile`, `FilePath` в строке-заголовке, #150): над ней
-нет шапки этого файла, а файла вне `/diff` на странице больше нигде не видно. Инлайн-карточки и блок
-конкретного файла стоят под его шапкой и пути не показывают.
-`RunDiff` получает флаг, а не весь `RunSession`, — виджет не зависит от
-`entities/run`. Страница `RunDetailPage` (`/runs/:runId`) передаёт `run.summaryOnly` и
-`findings` из `RunDetail` в `RunDiff` (TanStack Query, ключи §2).
+`RunDiff` поддерживает три режима (`noDiff = summaryOnly || dataPurged`):
+
+- **Обычный прогон (`summaryOnly: false`, `dataPurged: false`):** рисует `DiffViewer` на каждый файл (имя файла
+  выводит сам, находки по `finding.file` отбирает сам; комментарии ревью `RunDiff` заранее сливает с находками
+  через `mergeFindings`, `lib/mergeFindings.ts`). Если файла нет в `/diff`, `hasPatch: false` или чанки пусты,
+  карточка попадает в общий блок «Замечания вне диффа» ровно один раз (#114). У файлов с чанками сохраняются
+  инлайн-карточки и отдельный блок вне строк конкретного файла. Карточка общего блока называет свой файл
+  (`showFile`, `FilePath` в строке-заголовке, #150): над ней нет шапки этого файла, а файла вне `/diff` на
+  странице больше нигде не видно. Инлайн-карточки и блок конкретного файла стоят под его шапкой и пути не
+  показывают.
+- **Summary-only прогон (`summaryOnly: true`, `dataPurged: false`):** `Alert` «Построчного ревью нет»
+  (`SUMMARY_ONLY_ALERT_TITLE`, ключ `runs.diff.summaryOnlyTitle`, без построчного ревью) и список имён файлов,
+  без `DiffViewer`, хунков и `onLoadMore`. Все `run.findings` показываются по одному разу в общем блоке
+  «Замечания вне диффа», в том числе для файлов с `patch` и чанками; комментарии `/comments` в эту ветку не
+  добавляются (`displayedFindings` при `summaryOnly: true` возвращает только `findings`). После
+  larchanka-training/dmc-268-api-t6#365 новые summary-only прогоны не вызывают модель; находки в этой ветке
+  возможны у более ранних прогонов.
+- **Очищенный прогон (`dataPurged: true`, api#457 / `PIPELINE_SPEC §1.2`):** `Alert` «Дифф удалён как
+  устаревший» (`runs.diff.purgedTitle` и `runs.diff.purgedBody`), список имён файлов (без `DiffViewer`, хунков и
+  `onLoadMore`), а все замечания в общем блоке «Замечания вне диффа»; у очищенного summary-only
+  (`summaryOnly: true` и `dataPurged: true`) показывается только плашка очистки. Признаком очищенного прогона
+  служит именно `dataPurged`, а не `patch: null` (который также бывает у бинарных и слишком больших файлов).
+  Комментарии `/comments` сливаются с находками через `mergeFindings`, если прогон не summary-only
+  (`summaryOnly: false`), и не добавляются, если `summaryOnly: true`.
+
+`RunDiff` получает флаги `summaryOnly` и `dataPurged`, а не весь `RunSession` — виджет не зависит от
+`entities/run`. Страница `RunDetailPage` (`/runs/:runId`) передаёт `run.summaryOnly`, `run.dataPurged`,
+`findings` из `RunDetail` в `RunDiff` (TanStack Query, ключи §2) и отключает `onLoadMore`, когда
+`run.summaryOnly || run.dataPurged`.
 
 Общий бюджет Ф-18 (`highlightBudgetLines`) считает только файлы с грамматикой и только строки
 патча как он пришёл (`budgetFiles`, до дозагрузки контекста), а лимит на файл в `tokensForHunks`
@@ -2082,14 +2099,16 @@ Enter в поле поиска страницу не перезагружает.
 
 Множество M — все замечания, которые показываются без фильтров:
 
-- обычный прогон: `run.findings` ∪ все комментарии ревью (`/comments`), слитые по `id`
-  (`mergeFindings`; находка из `findings` важнее комментария с тем же `id`). Комментарии к
-  отсутствующим в `/diff` файлам, файлам без патча или без чанков входят в M и общий блок
-  «Замечания вне диффа» (#114). Имя файла, известное только из комментария, входит в варианты
-  фильтра файлов; счётчик варианта берётся из M до применения любых фильтров;
-- summary-only прогон: только `run.findings` — все они входят в общий блок «Замечания вне диффа»
-  независимо от `patch` и чанков, а комментарии `/comments` эта ветка не рисует. M, счётчик
-  показанных находок и числа у вариантов файлов берутся из того же набора карточек.
+- прогон с `summaryOnly: false` (обычный и очищенный с `dataPurged: true`): `run.findings` ∪ все комментарии
+  ревью (`/comments`), слитые по `id` (`mergeFindings`; находка из `findings` важнее комментария с тем же
+  `id`). У обычного прогона в общий блок «Замечания вне диффа» (#114) попадают комментарии к отсутствующим в
+  `/diff` файлам, файлам без патча или без чанков; у очищенного прогона (`dataPurged: true`) — весь набор M.
+  Имя файла, известное только из комментария, входит в варианты фильтра файлов; счётчик варианта берётся из M
+  до применения любых фильтров;
+- summary-only прогон (`summaryOnly: true`, включая очищенный summary-only): только `run.findings` — все они
+  входят в общий блок «Замечания вне диффа» независимо от `patch` и чанков, а комментарии `/comments` эта
+  ветка не рисует. M, счётчик показанных находок и числа у вариантов файлов берутся из того же набора
+  карточек.
 
 Страница определяет `findingsPending` через `isActive(run.status)` (`queued`, `running`,
 `publishing`) и передаёт его в `RunDiff` и панель. Это состояние отдельно от ожидания `/comments`;
@@ -2125,8 +2144,8 @@ Enter в поле поиска страницу не перезагружает.
 - ничего не подходит, а фильтр действует (эффективный фильтр файлов не пуст или задан содержательный
   фильтр) — сообщение «Нет замечаний, подходящих под фильтры» с кнопкой сброса; рисует его сама
   панель (`empty`), чтобы кнопка в сообщении очищала и поле поиска. Одинокий `file=` неизвестного
-  файла и прогон без замечаний даже при содержательном фильтре сообщения не вызывают. В summary-only ветке
-  сообщение стоит под панелью, выше «Дифф слишком большой». Пока `findingsPending`, итогового
+  файла и прогон без замечаний даже при содержательном фильтре сообщения не вызывают. В ветке `noDiff`
+  сообщение стоит под панелью, выше плашки («Построчного ревью нет» или «Дифф удалён как устаревший»). Пока `findingsPending`, итогового
   пустого состояния нет. Пока `commentsPending`, сообщения тоже нет: набор ещё неполон, и запрос, который подходит только комментарию, не
   должен мигать «ничего нет» (счётчик при этом может поменяться, когда комментарии придут);
 - бюджет подсветки Ф-18 считается по всем файлам, как пришли (`budgetFiles ?? files`), а не по
@@ -2138,7 +2157,8 @@ Enter в поле поиска страницу не перезагружает.
 одной группой; в jsdom нет раскладки, поэтому ширину для чипов `Select` даёт
 `src/test/responsiveSelectLayout.ts`, в узкий селект — один чип и «+N»),
 `widgets/diff-viewer/ui/RunDiff.filters.test.tsx` (каждый фильтр, сочетания, блоки «вне диффа»,
-summary-only, сохранение ручного сворачивания при завершении прогона, бюджет подсветки), `pages/runs/RunDetailPage.filters.test.tsx` (URL: загрузка,
+summary-only, сохранение ручного сворачивания при завершении прогона, бюджет подсветки),
+`widgets/diff-viewer/ui/RunDiff.purged.test.tsx` (три режима `RunDiff`, плашка очистки, слияние `/comments` при `summaryOnly: false` и их скрытие при `summaryOnly: true`), `pages/runs/RunDetailPage.purged.test.tsx` (прокидывание `dataPurged` и отключение `onLoadMore`), `pages/runs/RunDetailPage.filters.test.tsx` (URL: загрузка,
 мусор, `push` / `replace`, другой прогон, сброс, ожидание `/comments`, все три активных статуса
 с severity/search URL, переход к успеху, неизвестные и смешанные файлы без переписывания URL,
 очистка «Файлов» при неизвестном `file=`, который становится известным позже),
@@ -2337,7 +2357,7 @@ React, без `innerHTML`.
 английского текста. Прогресс-бар тоже остаётся на `reasonText` и не переключается на девять фраз
 карты. В списке `/runs` рядом со статусом видна фраза карты без кода; неизвестный код и
 `errorCode: null` список не меняют. Заголовок summary-only — константа `SUMMARY_ONLY_ALERT_TITLE`
-в `RunDiff` (ключ `runs.diff.tooLargeTitle`). Если размер PR так и останется режимом summary-only,
+в `RunDiff` (ключ `runs.diff.summaryOnlyTitle`, «Построчного ревью нет»). Если размер PR так и останется режимом summary-only,
 Ч.4 меняет эту константу, а не вёрстку.
 
 `ActionTree` (`src/widgets/run-inspector/ui/ActionTree.tsx`) — дерево действий поверх antd `Tree`.
@@ -2652,6 +2672,10 @@ checkpoint или ошибка до входа в `traced_step` могут ос�
   прод-бандл не попадает; из `useRunStream` его вызывать нельзя — там это протащило бы мок-код в прод.
   `verify:prod-bundle` ловит префиксы фикстурных id и чанк `mockTransport-*.js`; в `dist/assets` нет ни
   `000000000011`, ни `startMockRunEvents`.
+- **Очищенный прогон** `mockPurgedRun` (`11111111-1111-4111-8111-000000000013`, PR #43,
+  `src/app/mocks/mockRunReview.ts`, добавлен в `mockRunsListPage.items`): `succeeded`, завершён на 109 дней
+  раньше `MOCK_NOW` (старше дефолтного `RUN_DATA_RETENTION_DAYS = 90`), `dataPurged: true`, `verdict: 'attention'`,
+  два файла (`src/archive/cleanup.ts`, `src/archive/policy.ts`) с `patch: null` и две находки (`high`, `medium`).
 
 ### Репозитории, правила и история (Refs ui#93)
 
