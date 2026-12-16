@@ -150,7 +150,7 @@ pnpm check-types
 
 - Спецификация со всеми числами, правилами и чеклистом для нового компонента:
   [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
-- Витрина компонентов: `pnpm storybook`, затем http://localhost:6006.
+- Витрина компонентов: `pnpm storybook` из корня репозитория, затем http://localhost:6006.
 
 ## Конфигурация
 
