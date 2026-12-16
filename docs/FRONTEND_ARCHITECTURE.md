@@ -1565,7 +1565,8 @@ Summary-only прогон (дифф больше 3 000 строк, Р-15 в [SD 
 выводить из содержимого `patch`. `RawFileDiff.patch` — обязательный `string | null` (отсутствие поля
 по-прежнему отклоняется), `RunSession.summaryOnly` — обязательный `boolean`, как `cancelRequested`.
 
-Run detail (Ф-16; [PIPELINE_SPEC §11][ps-11], [§1.2][ps-1] для очищенных прогонов, схема `RunDetail` в [`openapi.yaml`][openapi]): Zod —
+Run detail (Ф-16; [PIPELINE_SPEC §11][ps-11], [§1.2][ps-1.2] для очищенных прогонов, схема
+`RunDetail` в [`openapi.yaml`][openapi]): Zod —
 `RunDetailSchema` в `entities/run`: все пять полей сверх `RunSession` обязательные, `summary`, `verdict` и
 `budget` — nullable, `findings` и `severityCounts` — нет; ответ без них — ошибка разбора. Шестое поле,
 `dataPurged` (api#457: задача очистки стёрла текст диффа), тоже обязательно по контракту API, но в Zod
@@ -1932,7 +1933,7 @@ flowchart LR
   странице больше нигде не видно. Инлайн-карточки и блок конкретного файла стоят под его шапкой и пути не
   показывают.
 - **Summary-only прогон (`summaryOnly: true`, `dataPurged: false`):** `Alert` «Построчного ревью нет»
-  (`SUMMARY_ONLY_ALERT_TITLE`, ключ `runs.diff.summaryOnlyTitle`, без построчного ревью) и список имён файлов,
+  (`SUMMARY_ONLY_ALERT_TITLE`, ключ `runs.diff.summaryOnlyTitle`) и список имён файлов,
   без `DiffViewer`, хунков и `onLoadMore`. Все `run.findings` показываются по одному разу в общем блоке
   «Замечания вне диффа», в том числе для файлов с `patch` и чанками; комментарии `/comments` в эту ветку не
   добавляются (`displayedFindings` при `summaryOnly: true` возвращает только `findings`). После
@@ -1940,9 +1941,10 @@ flowchart LR
   возможны у более ранних прогонов.
 - **Очищенный прогон (`dataPurged: true`, api#457 / `PIPELINE_SPEC §1.2`):** `Alert` «Дифф удалён как
   устаревший» (`runs.diff.purgedTitle` и `runs.diff.purgedBody`), список имён файлов (без `DiffViewer`, хунков и
-  `onLoadMore`), а все замечания в общем блоке «Замечания вне диффа»; у очищенного summary-only
-  (`summaryOnly: true` и `dataPurged: true`) показывается только плашка очистки. Признаком очищенного прогона
-  служит именно `dataPurged`, а не `patch: null` (который также бывает у бинарных и слишком больших файлов).
+  `onLoadMore`), а все замечания в общем блоке «Замечания вне диффа». У очищенного summary-only
+  (`summaryOnly: true` и `dataPurged: true`) из двух плашек показывается только плашка очистки, а список имён
+  файлов и `run.findings` остаются. Признаком очищенного прогона служит именно `dataPurged`, а не
+  `patch: null` (который также бывает у бинарных и слишком больших файлов).
   Комментарии `/comments` сливаются с находками через `mergeFindings`, если прогон не summary-only
   (`summaryOnly: false`), и не добавляются, если `summaryOnly: true`.
 
@@ -2125,14 +2127,14 @@ Enter в поле поиска страницу не перезагружает.
 - выбран файл (эффективный фильтр не пуст) — дифф и находки только этих файлов;
 - пока `findingsPending`, содержательный фильтр (критичность или непустой поиск) сохраняется
   в панели и URL, но не скрывает файлы без находок; эффективный выбор файлов продолжает
-  ограничивать дифф и список summary-only. Уже доступные карточки фильтруются как обычно;
+  ограничивать дифф и список имён файлов. Уже доступные карточки фильтруются как обычно;
 - пока `commentsPending` у `succeeded` или `cancelled`, содержательный фильтр показывает только
   файлы с уже известными подходящими находками. Если известных находок нет, дифф временно скрыт
   до ответа `/comments`; у `failed` и `skipped` этот признак `false`, поэтому дифф виден сразу;
 - если отображаемых находок нет совсем и `commentsPending` равен `false` (в том числе у `failed`, `skipped`, отменённого до
   публикации `cancelled`), содержательный фильтр из URL не скрывает дифф и не вызывает сообщение
   о пустом результате фильтра. Эффективный выбор файлов продолжает действовать;
-- после завершения прогона содержательный фильтр скрывает файлы без подходящей находки: дифф, блок «Замечания вне диффа» и строка в списке summary-only. Если скрыты все
+- после завершения прогона содержательный фильтр скрывает файлы без подходящей находки: дифф, блок «Замечания вне диффа» и строка в списке имён файлов. Если скрыты все
   строки, списка нет вовсе — второго пустого состояния antd `List` не появляется. Для `cancelled`
   с опубликованными находками действует то же правило, что для `succeeded`;
 - блок «Замечания вне диффа» (у файла и общий по прогону) рисуется, только когда в нём есть
@@ -2158,7 +2160,11 @@ Enter в поле поиска страницу не перезагружает.
 `src/test/responsiveSelectLayout.ts`, в узкий селект — один чип и «+N»),
 `widgets/diff-viewer/ui/RunDiff.filters.test.tsx` (каждый фильтр, сочетания, блоки «вне диффа»,
 summary-only, сохранение ручного сворачивания при завершении прогона, бюджет подсветки),
-`widgets/diff-viewer/ui/RunDiff.purged.test.tsx` (три режима `RunDiff`, плашка очистки, слияние `/comments` при `summaryOnly: false` и их скрытие при `summaryOnly: true`), `pages/runs/RunDetailPage.purged.test.tsx` (прокидывание `dataPurged` и отключение `onLoadMore`), `pages/runs/RunDetailPage.filters.test.tsx` (URL: загрузка,
+`widgets/diff-viewer/ui/RunDiff.purged.test.tsx` (плашка очистки, имена файлов и находки вместо
+диффа, прогон без файлов, одна плашка у очищенного summary-only, английский текст, фильтр файлов),
+`pages/runs/RunDetailPage.purged.test.tsx` (очищенный мок-прогон на странице: плашка вместо диффа,
+вердикт, счётчики и находки на месте),
+`pages/runs/RunDetailPage.filters.test.tsx` (URL: загрузка,
 мусор, `push` / `replace`, другой прогон, сброс, ожидание `/comments`, все три активных статуса
 с severity/search URL, переход к успеху, неизвестные и смешанные файлы без переписывания URL,
 очистка «Файлов» при неизвестном `file=`, который становится известным позже),
@@ -2672,10 +2678,14 @@ checkpoint или ошибка до входа в `traced_step` могут ос�
   прод-бандл не попадает; из `useRunStream` его вызывать нельзя — там это протащило бы мок-код в прод.
   `verify:prod-bundle` ловит префиксы фикстурных id и чанк `mockTransport-*.js`; в `dist/assets` нет ни
   `000000000011`, ни `startMockRunEvents`.
-- **Очищенный прогон** `mockPurgedRun` (`11111111-1111-4111-8111-000000000013`, PR #43,
-  `src/app/mocks/mockRunReview.ts`, добавлен в `mockRunsListPage.items`): `succeeded`, завершён на 109 дней
-  раньше `MOCK_NOW` (старше дефолтного `RUN_DATA_RETENTION_DAYS = 90`), `dataPurged: true`, `verdict: 'attention'`,
-  два файла (`src/archive/cleanup.ts`, `src/archive/policy.ts`) с `patch: null` и две находки (`high`, `medium`).
+
+### Очищенный прогон (Refs ui#243)
+
+`mockPurgedRun` (`11111111-1111-4111-8111-000000000013`, PR #43, `src/app/mocks/mockRunReview.ts`)
+добавлен в `mockRunsListPage.items`. Прогон `succeeded`, завершён за 109 дней до `MOCK_NOW`: это
+больше 90 дней, срока хранения в api по умолчанию (`RUN_DATA_RETENTION_DAYS`, PIPELINE_SPEC §1.2).
+`dataPurged: true`, `verdict: 'attention'`, два файла (`src/archive/cleanup.ts`,
+`src/archive/policy.ts`) с `patch: null` и две находки (`high`, `medium`).
 
 ### Репозитории, правила и история (Refs ui#93)
 
@@ -3050,7 +3060,7 @@ jsdom 30.1.0 их не предоставляет. Стаб `matchMedia` отв�
   репозитории и их настройки, прогоны, аудит, аналитика, настройки workspace — `/settings`), а также
   redirect с `/review` на прогоны.
 - **Summary-only прогоны** (diff > 3000 строк, [SD §12][sd-12]) — схемы, адаптер и `RunDiff` поддерживают
-  с #42 (§4, §6); страница `/runs/:runId` (`RunDetailPage`) передаёт `run.summaryOnly` и findings в `RunDiff`.
+  с #42 (§4, §6); страница `/runs/:runId` (`RunDetailPage`) передаёт `run.summaryOnly`, `run.dataPurged` и findings в `RunDiff`.
 - **Фильтры замечаний** (ui#84, часть про фильтры) — реализованы: файлы, критичность D3 и поиск над
   диффом, состояние в URL (§2, §6). С #114 обычный прогон включает все комментарии, в том числе
   к файлам без патча, без чанков или отсутствующим в `/diff`: общий блок вне диффа, M,
@@ -3059,7 +3069,7 @@ jsdom 30.1.0 их не предоставляет. Стаб `matchMedia` отв�
   только поле, а страница — раз
   за паузу, когда `q` записан в URL (все `DiffViewer` без мемоизации); замеров на больших диффах не
   делали.
-- **antd `List` на summary-only прогоне** пишет в консоль предупреждение об устаревании. Так было
+- **antd `List` на summary-only и очищенном прогоне** пишет в консоль предупреждение об устаревании. Так было
   с #42, к фильтрам это не относится; follow-up — заменить `List` в `RunDiff` (отдельной задачей).
 - **`POST /api/runs/{id}/rerun`** — есть в [`openapi.yaml`][openapi] (реализация — api#34): `202` →
   новый `RunSession` в `queued` для текущего head SHA PR; `409`, если у PR уже есть активный прогон,
@@ -3106,6 +3116,7 @@ jsdom 30.1.0 их не предоставляет. Стаб `matchMedia` отв�
 [sd-12]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/SYSTEM_DESIGN.md#12-контракт-api--ui
 [sd-14]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/SYSTEM_DESIGN.md#14-развёртывание-v1
 [ps]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md
+[ps-1.2]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md#12-очищенный-прогон-в-api-457
 [ps-10]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md#10-якорь-находки-d6
 [ps-11]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md#11-вердикт-и-бейджи-d3
 [openapi]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/contracts/openapi.yaml
