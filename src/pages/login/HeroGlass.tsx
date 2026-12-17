@@ -16,6 +16,7 @@ import {
   buildHeroGlassFragmentShader,
   compileGlassShader,
 } from '../../shared/lib/heroGlassShader'
+import { unionRects, type CeilingBox } from './formCeiling'
 import styles from './HeroGlass.module.css'
 
 const FRAG = buildHeroGlassFragmentShader({ formCeiling: true })
@@ -34,6 +35,22 @@ export interface HeroGlassProps {
    * значения hero лендинга; форме входа нужно темнее и шире.
    */
   dim?: readonly [number, number, number]
+}
+
+/** Element boxes plus each text line. A line can extend past the element that holds it (#313). */
+function textLineRects(selector: string): CeilingBox[] {
+  const root = document.querySelector(selector)
+  if (!root) return []
+  const rects: CeilingBox[] = []
+  for (const child of root.children) rects.push(child.getBoundingClientRect())
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    for (const rect of range.getClientRects()) rects.push(rect)
+  }
+  return rects
 }
 
 export function HeroGlass({ textSelector, dim = LANDING_GLASS_DIM }: HeroGlassProps) {
@@ -125,23 +142,16 @@ export function HeroGlass({ textSelector, dim = LANDING_GLASS_DIM }: HeroGlassPr
         gl.viewport(0, 0, width, height)
       }
 
-      // Положение блока заголовка внутри канваса: приглушённая зона следует за реальной вёрсткой
+      // Положение текста внутри канваса: дети формы и прямоугольники строк, которые бывают шире блока.
       const box = canvas.getBoundingClientRect()
-      // (объединение его детей: сам блок — контейнер во всю ширину)
-      const rects = Array.from(document.querySelector(textSelector)?.children ?? [], (child) =>
-        child.getBoundingClientRect(),
-      )
-      if (rects.length > 0) {
-        const left = Math.min(...rects.map((rect) => rect.left))
-        const right = Math.max(...rects.map((rect) => rect.right))
-        const top = Math.min(...rects.map((rect) => rect.top))
-        const bottom = Math.max(...rects.map((rect) => rect.bottom))
+      const union = unionRects(textLineRects(textSelector))
+      if (union) {
         gl.uniform4f(
           uText ?? null,
-          (left + right) / 2 - box.left,
-          (top + bottom) / 2 - box.top,
-          (right - left) * GLASS_TEXT_RADIUS.x,
-          (bottom - top) * GLASS_TEXT_RADIUS.y,
+          (union.left + union.right) / 2 - box.left,
+          (union.top + union.bottom) / 2 - box.top,
+          (union.right - union.left) * GLASS_TEXT_RADIUS.x,
+          (union.bottom - union.top) * GLASS_TEXT_RADIUS.y,
         )
       }
 

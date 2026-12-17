@@ -32,6 +32,14 @@ export const LOGIN_GLASS_UNIFORMS = [...BASE_GLASS_UNIFORMS, 'uDim'] as const
  * frames measured in the browser gave a minimum of 6.69:1.
  */
 const SAFE_CEILING = 0.48
+
+/**
+ * CSS pixels the hard login ceiling continues past the measured text union.
+ * A 12px line box can end a couple of pixels wider than the element that holds it (#313).
+ * `FORM_EDGE_PX` in the login ceiling helper is this same distance.
+ */
+export const GLASS_FORM_EDGE_PX = 2
+
 const glslFloat = (value: number) => value.toFixed(6)
 
 const SHADER_FUNCTIONS = `
@@ -109,7 +117,7 @@ vec3 smin(vec3 a, vec3 b, float k) {
 `
 
 export interface HeroGlassShaderOptions {
-  /** Apply the strict contrast ceiling under the login form (`uDim`, `SAFE`, `TEXT_HALF`). */
+  /** Apply the strict contrast ceiling under the login form (`uDim`, `SAFE`, `TEXT_PAD`, `TEXT_HALF`). */
   formCeiling?: boolean
 }
 
@@ -126,12 +134,15 @@ function buildFormConfig(formCeiling: boolean) {
   return {
     dimUniform: 'uniform vec3 uDim;\n',
     formConstants: `const float SAFE = ${glslFloat(SAFE_CEILING)};
+// Hard ceiling continues this far past the measured union (#313).
+const float TEXT_PAD = ${glslFloat(GLASS_FORM_EDGE_PX)};
 // Map uText ellipse radii back to half-box size for the inner form ceiling.
 const vec2 TEXT_HALF = vec2(${glslFloat(0.5 / GLASS_TEXT_RADIUS.x)}, ${glslFloat(0.5 / GLASS_TEXT_RADIUS.y)});
 `,
     dimSection: `  // Softly dim and cap under text/form; tb adds a 24px feather inside the form rectangle (#313).
   float tm = smoothstep(uDim.z, 0.45, length((px - uText.xy) / uText.zw));
-  float tb = 1.0 - smoothstep(0.0, 24.0, length(max(abs(px - uText.xy) - uText.zw * TEXT_HALF, 0.0)));
+  float outside = length(max(abs(px - uText.xy) - uText.zw * TEXT_HALF, 0.0));
+  float tb = 1.0 - smoothstep(0.0, 24.0, max(outside - TEXT_PAD, 0.0));
   float cap = min(mix(0.9, uDim.y, tm), mix(1.0, SAFE, tb));
   v = smin(v * mix(1.0, uDim.x, tm), vec3(cap), 0.12);`,
     postCap: `\n  // Grain, aberration and dither can push past cap (#313): clip final RGB under the form.\n  col = mix(col, min(col, ramp(cap)), max(smoothstep(0.0, 0.15, tm), tb));`,
