@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FC } from 'react'
 
 import { useRepositoryRulesStatusRetry } from '../../../entities/repository'
 import { useTranslation } from '../../../shared/i18n'
+import { BlockHeading } from '../../../shared/ui'
 import type { VcsProvider } from '../../../shared/model/provider'
 import { Checking, RulesStatusDetails } from './RulesStatusDetails'
 import styles from './RulesStatusPanel.module.css'
@@ -156,9 +157,9 @@ export const RulesStatusView: FC<RulesStatusViewProps> = ({
 
   return (
     <section aria-label={t('rules.title')} className={styles.root}>
-      <h2 className={styles.label} ref={headingRef} tabIndex={-1}>
+      <BlockHeading className={styles.label} level={2} ref={headingRef} tabIndex={-1}>
         {t('rules.title')}
-      </h2>
+      </BlockHeading>
       {body}
       {/* Outside `body`: a failed poll swaps the details for the load error, the check goes on. */}
       {awaitingResult && query.data !== undefined ? <Checking branch={query.data.branch} /> : null}
