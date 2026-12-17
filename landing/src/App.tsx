@@ -7,8 +7,12 @@ import { Header } from './components/Header'
 import { Hero } from './components/Hero'
 import { HowItWorks } from './components/HowItWorks'
 import { Ending } from './components/Ending'
+import { LegalDocument } from './components/LegalDocument'
+import { legalPageFromPath } from './legal/catalog'
 
 export function App() {
+  const pageId = legalPageFromPath(window.location.pathname)
+
   // После коммита, но до покраски: цель уже в DOM, а instant обходит глобальный smooth-scroll.
   useLayoutEffect(() => {
     if (!location.hash) return
@@ -41,12 +45,18 @@ export function App() {
       </a>
       <Header />
       <main id="main">
-        <span id="top" />
-        <Hero />
-        <HowItWorks />
-        <Features />
-        <CustomRules />
-        <Ending />
+        {pageId ? (
+          <LegalDocument id={pageId} />
+        ) : (
+          <>
+            <span id="top" />
+            <Hero />
+            <HowItWorks />
+            <Features />
+            <CustomRules />
+            <Ending />
+          </>
+        )}
       </main>
       <Footer />
     </>

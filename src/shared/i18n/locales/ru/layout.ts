@@ -21,6 +21,16 @@ export const layout: Translation<typeof en> = {
     dark: 'Тёмная',
   },
   docs: 'Документация',
+  legal: {
+    label: 'Правовая информация',
+    impressum: 'Impressum',
+    privacy: 'Политика конфиденциальности',
+    terms: 'Условия использования',
+    refund: 'Возврат и отмена',
+    cookies: 'Политика cookie',
+    withdrawal: 'Отказ от договора',
+    dpa: 'Соглашение об обработке данных',
+  },
   workspace: {
     title: 'Workspace',
     current: 'Workspace: {{name}}',

@@ -2797,7 +2797,8 @@ issue прямо выносит подключение логирования з
 «Документация» в меню пользователя (`AppSidebar` передаёт его в `UserMenu` рядом с выбором темы,
 открывается в новой вкладке). Пусто — `DEFAULT_DOCS_URL` (`https://staging.dmc268-t6.axyi.ru/docs`,
 документация живёт на хосте лендинга под `/docs`, `docs/CICD.md` §4.2); не `http(s)://` URL — ошибка
-разбора env при старте. Задаётся при сборке (`build-args` образа UI, `Dockerfile` и `ci-cd.yml`
+разбора env при старте. Origin этого адреса (`new URL(VITE_DOCS_URL).origin`) — хост ссылок на
+публичные legal-страницы (`/legal/…`) в боковом меню и на странице входа. Задаётся при сборке (`build-args` образа UI, `Dockerfile` и `ci-cd.yml`
 — `VITE_DOCS_URL=${{ vars.VITE_DOCS_URL }}`), как `VITE_API_BASE_URL`; если переменная не задана,
 образ берёт `DEFAULT_DOCS_URL`.
 
