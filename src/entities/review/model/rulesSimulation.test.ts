@@ -50,10 +50,26 @@ describe('RulesSimulationSchema', () => {
   })
 
   it.each([
+    ['the lines of the rules text', [{ startLine: 2, endLine: 3, checkId: null }]],
+    ['a default check', [{ startLine: 1, endLine: 1, checkId: 'SEC1' }]],
+    ['nothing: the verifier did not run', null],
+  ])('keeps the requirements a finding cites: %s', (_, requirementRefs) => {
+    const simulation = { ...succeeded, findings: [{ ...finding, requirementRefs }] }
+    expect(RulesSimulationSchema.parse(simulation)).toEqual(simulation)
+  })
+
+  it.each([
     ['a succeeded one without findings', { ...succeeded, findings: undefined }],
     ['a confidence above 1', { ...succeeded, findings: [{ ...finding, confidence: 1.2 }] }],
     ['an unknown severity', { ...succeeded, findings: [{ ...finding, severity: 'blocker' }] }],
     ['a line below 1', { ...succeeded, findings: [{ ...finding, line: 0 }] }],
+    [
+      'a cited line below 1',
+      {
+        ...succeeded,
+        findings: [{ ...finding, requirementRefs: [{ startLine: 0, endLine: 1, checkId: null }] }],
+      },
+    ],
     ['a negative cost', { ...succeeded, costUsd: -1 }],
     ['a failed one without an error code', { id: ID, status: 'failed', costUsd: 0 }],
     ['an unknown status', { id: ID, status: 'cancelled' }],

@@ -84,6 +84,33 @@ describe('mock rules simulations', () => {
     ])
   })
 
+  it.each([
+    ['of the first hunk', '@@ -8,2 +10,2 @@\n-old\n kept\n+new', [11, 11, 10]],
+    ['one at least, when the hunk adds none', '@@ -1 +0,0 @@\n-old', [1, 1, 1]],
+  ])('names lines of the new file for a diff: %s', async (_, content, lines) => {
+    const { id } = await start({ ...input, mode: 'diff', content })
+    await read(id)
+    await read(id)
+    const done = await read(id)
+
+    expect(done.status === 'succeeded' && done.findings.map((item) => item.line)).toEqual(lines)
+  })
+
+  it('cites the first line of the rules text that has any, and no line for the others', async () => {
+    const { id } = await start({ ...input, rulesMd: '\n\n# Security\n' })
+    await read(id)
+    await read(id)
+    const done = await read(id)
+
+    expect(
+      done.status === 'succeeded' && done.findings.map((item) => item.requirementRefs),
+    ).toEqual([
+      [{ startLine: 3, endLine: 3, checkId: null }],
+      [{ startLine: 1, endLine: 1, checkId: 'E2' }],
+      [],
+    ])
+  })
+
   it('refuses a second simulation while one runs, naming it, and takes one after', async () => {
     const { id } = await start()
 

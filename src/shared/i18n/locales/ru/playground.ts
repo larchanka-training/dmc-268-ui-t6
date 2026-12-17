@@ -38,6 +38,12 @@ export const playground: Translation<typeof en> = {
   running: 'Идёт ревью…',
   findings: 'Замечания симуляции',
   noFindings: 'Замечаний нет',
+  rulesFired: 'Сработали правила',
+  findingsCount_one: '{{count}} замечание',
+  findingsCount_few: '{{count}} замечания',
+  findingsCount_many: '{{count}} замечаний',
+  findingsCount_other: '{{count}} замечания',
+  sourceOfFindings: 'Источник замечаний: {{count}}',
   cost: 'Стоимость симуляции: {{cost}}. Списана с дневного бюджета workspace репозитория {{repository}}.',
   costEarlier:
     'Стоимость симуляции: {{cost}}. Списана с дневного бюджета workspace репозитория, на котором её запустили.',

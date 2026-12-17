@@ -55,6 +55,16 @@
   font-weight: 500;
 }
 
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+
+  /* The height of the tag: the editor below does not move as the tag comes and goes. */
+  min-height: 20px;
+}
+
 /* The page moves focus here from the Simulate button, as `RulesStatusPanel` does with its heading.
    The reset of Ant Design takes the outline off `[tabindex='-1']:focus`; the attribute makes this
    rule the more specific one. */
