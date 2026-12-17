@@ -76,9 +76,9 @@ export const mockPurgedRun: RunSession = {
   pullRequest: {
     provider: 'github',
     repo: REPO,
-    number: 41,
+    number: 43,
     title: 'feat: archive old build artifacts',
-    url: pullRequestUrl(41),
+    url: pullRequestUrl(43),
     headSha: 'cccc1111cccc1111cccc1111cccc1111cccc1111',
   },
 }
