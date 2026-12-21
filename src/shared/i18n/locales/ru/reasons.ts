@@ -27,6 +27,7 @@ export const reasons: Translation<typeof en> = {
   // The api has no text of its own for this code: it posts no check-run for it.
   repo_disabled: 'Автоматическое ревью выключили до начала прогона.',
   rule_not_matched: 'Целевая ветка PR не подходит под фильтр веток репозитория.',
+  title_keyword_matched: 'Заголовок PR совпал со словом для пропуска.',
   all_changes_ignored:
     'Все изменённые файлы исключены из AI-ревью: игнорируемые, артефакты сборки или бинарные.',
   no_changes: 'В PR нет изменённых файлов. Ревью не выполнялось.',

@@ -34,6 +34,7 @@ describe('repository API client methods', () => {
     maxComments: 10,
     reviewEvent: 'COMMENT' as const,
     branchFilter: [],
+    skipTitleKeywords: [],
     severityThreshold: 'all' as const,
     installationAvailable: true,
     ragEnabled: false,

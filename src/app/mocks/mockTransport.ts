@@ -324,12 +324,78 @@ function isMockBranchMaskValid(mask: string): boolean {
   return !refused
 }
 
+const FORBIDDEN_TITLE_KEYWORD_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/u
+
+/**
+ * Mirrors `normalize_title_keywords` in api (`title_keywords.py`): rejects control/format/line
+ * separator chars, lone surrogates and backticks before trimming, trims leading/trailing
+ * whitespace while preserving internal spaces, enforces 1..100 characters, at most 20
+ * items, and case-insensitive uniqueness. Returns the trimmed list or `null` when invalid.
+ */
+function normalizeMockSkipTitleKeywords(keywords: readonly string[]): string[] | null {
+  if (keywords.length > 20) {
+    return null
+  }
+  const normalized: string[] = []
+  const seen = new Set<string>()
+  for (const raw of keywords) {
+    if (FORBIDDEN_TITLE_KEYWORD_CHARS.test(raw) || raw.includes('`')) {
+      return null
+    }
+    const trimmed = raw.trim()
+    if (trimmed === '' || trimmed.length > 100) {
+      return null
+    }
+    const folded = trimmed.toLowerCase()
+    if (seen.has(folded)) {
+      return null
+    }
+    seen.add(folded)
+    normalized.push(trimmed)
+  }
+  return normalized
+}
+
+function collapsedPatchField(path: readonly (string | number)[]): string | null {
+  return path[0] === 'branchFilter' || path[0] === 'skipTitleKeywords' ? path[0] : null
+}
+
+function checkBranchFilter(masks: readonly string[] | undefined): void {
+  const list = masks ?? []
+  if (new Set(list).size !== list.length || !list.every(isMockBranchMaskValid)) {
+    throw unprocessable([
+      {
+        loc: ['body', 'branchFilter'],
+        msg: 'Value error, invalid branch filter',
+        type: 'value_error',
+      },
+    ])
+  }
+}
+
+function normalizePatchKeywords(data: UpdateRepositoryInput): UpdateRepositoryInput {
+  if (data.skipTitleKeywords === undefined) {
+    return data
+  }
+  const normalized = normalizeMockSkipTitleKeywords(data.skipTitleKeywords)
+  if (normalized === null) {
+    throw unprocessable([
+      {
+        loc: ['body', 'skipTitleKeywords'],
+        msg: 'Value error, invalid skip title keywords',
+        type: 'value_error',
+      },
+    ])
+  }
+  return { ...data, skipTitleKeywords: normalized }
+}
+
 /**
  * The 422 for a PATCH body the api would not take. A schema violation keeps its Zod location,
- * except in `branchFilter`: a refused mask, a repeated one, an empty or a long one and a list
- * that is too long are all a single item at the field, `['body', 'branchFilter']`, with no mask
- * index. api PR #156 validates the whole list in one validator, so it cannot say which mask it
- * refused.
+ * except in `branchFilter` and `skipTitleKeywords`: a refused item, a repeated one, an empty or a
+ * long one and a list that is too long are all a single item at the field, `['body', field]`,
+ * with no item index. The api validates each whole list in one validator, so it cannot say which
+ * item it refused.
  */
 function validatePatchBody(body: object): UpdateRepositoryInput {
   const parsed = UpdateRepositorySchema.safeParse(body)
@@ -339,29 +405,20 @@ function validatePatchBody(body: object): UpdateRepositoryInput {
       const path = issue.path.map((segment) =>
         typeof segment === 'symbol' ? String(segment) : segment,
       )
-      const atBranchFilter = path[0] === 'branchFilter'
-      if (atBranchFilter && detail.some((item) => item.loc[1] === 'branchFilter')) {
+      const collapsed = collapsedPatchField(path)
+      if (collapsed !== null && detail.some((item) => item.loc[1] === collapsed)) {
         continue
       }
       detail.push({
-        loc: atBranchFilter ? ['body', 'branchFilter'] : ['body', ...path],
+        loc: collapsed !== null ? ['body', collapsed] : ['body', ...path],
         msg: issue.message,
         type: 'value_error',
       })
     }
     throw unprocessable(detail)
   }
-  const masks = parsed.data.branchFilter ?? []
-  if (new Set(masks).size !== masks.length || !masks.every(isMockBranchMaskValid)) {
-    throw unprocessable([
-      {
-        loc: ['body', 'branchFilter'],
-        msg: 'Value error, invalid branch filter',
-        type: 'value_error',
-      },
-    ])
-  }
-  return parsed.data
+  checkBranchFilter(parsed.data.branchFilter)
+  return normalizePatchKeywords(parsed.data)
 }
 
 /**
