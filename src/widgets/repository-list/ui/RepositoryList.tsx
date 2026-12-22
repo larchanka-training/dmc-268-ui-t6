@@ -214,6 +214,11 @@ export const RepositoryList: FC<RepositoryListProps> = ({
   }
   // deep (SandboxEngine) is phase 3; the api returns only fast until then.
   const ENGINE_LABEL: Record<RepositoryEngine, string> = { fast: t('repositories.engine.fast') }
+  const VERDICT_LABEL: Record<ReviewEvent, string> = {
+    COMMENT: t('repositories.verdict.comment'),
+    REQUEST_CHANGES: t('repositories.verdict.requestChanges'),
+    APPROVE: t('repositories.verdict.approve'),
+  }
   const activeCount = repositories.filter((r) => r.enabled).length
 
   // On a narrow window these four are not columns: the line under the name shows them instead.
@@ -318,13 +323,7 @@ export const RepositoryList: FC<RepositoryListProps> = ({
       dataIndex: 'reviewEvent',
       key: 'reviewEvent',
       // Plain text: a repository setting is not an alarm, and solid tags are for what needs action.
-      render: (event: ReviewEvent) => (
-        <Text>
-          {event === 'REQUEST_CHANGES'
-            ? t('repositories.verdict.requestChanges')
-            : t('repositories.verdict.comment')}
-        </Text>
-      ),
+      render: (event: ReviewEvent) => <Text>{VERDICT_LABEL[event]}</Text>,
     },
     {
       title: '',

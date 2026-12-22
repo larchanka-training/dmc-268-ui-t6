@@ -568,6 +568,25 @@ describe('RepositorySettingsPage', () => {
     expect(saveButton().disabled).toBe(true)
   })
 
+  it('saves APPROVE reviewEvent and keeps it selected after reload', async () => {
+    const approveOption =
+      'Одобрение (Approve при чистом, комментарий при attention, запрос изменений при блокирующих)'
+    const backend = stubBackend([UI_REPO])
+    const view = renderPage(settingsPath(UI_REPO.id))
+    await screen.findByLabelText(LIMIT_LABEL)
+
+    await chooseOption(VERDICT_LABEL, approveOption)
+    fireEvent.click(saveButton())
+
+    await screen.findByText('Настройки репозитория успешно сохранены')
+    expect(backend.patches).toEqual([{ id: UI_REPO.id, body: { reviewEvent: 'APPROVE' } }])
+
+    view.unmount()
+    renderPage(settingsPath(UI_REPO.id))
+    await screen.findByLabelText(LIMIT_LABEL)
+    expect(selectedText(VERDICT_LABEL)).toBe(approveOption)
+  })
+
   it('takes the saved values as the baseline of the next save', async () => {
     const backend = stubBackend([UI_REPO])
     renderPage(settingsPath(UI_REPO.id))

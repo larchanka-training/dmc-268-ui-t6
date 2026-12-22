@@ -35,6 +35,8 @@ const CI_LABEL = 'Ожидание CI'
 const VERDICT_LABEL = 'Публикация вердикта'
 const NEVER_OPTION = 'Никогда (запускать ревью без ожидания CI)'
 const REQUEST_CHANGES_OPTION = 'Запрос изменений (при блокирующих)'
+const APPROVE_OPTION =
+  'Одобрение (Approve при чистом, комментарий при attention, запрос изменений при блокирующих)'
 
 type OnSave = (patch: UpdateRepositoryInput) => Promise<Repository>
 
@@ -207,6 +209,25 @@ describe('RepositorySettingsForm: provider settings', () => {
         await i18n.changeLanguage('ru')
       })
     }
+  })
+
+  it('saves APPROVE reviewEvent for GitHub repositories', async () => {
+    const onSave = vi.fn<OnSave>((patch) => Promise.resolve({ ...REPOSITORY, ...patch }))
+    render(
+      <RepositorySettingsForm
+        describeError={() => 'error'}
+        onSave={onSave}
+        repository={REPOSITORY}
+      />,
+    )
+    await chooseOption(VERDICT_LABEL, APPROVE_OPTION)
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith({ reviewEvent: 'APPROVE' })
+    })
+    await waitFor(() => {
+      expect(selectedText(VERDICT_LABEL)).toBe(APPROVE_OPTION)
+    })
   })
 
   it('keeps GitLab CI and verdict choices editable', async () => {

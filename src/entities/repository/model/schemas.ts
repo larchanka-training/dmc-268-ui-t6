@@ -10,7 +10,7 @@ export type RepositoryEngine = z.infer<typeof RepositoryEngineSchema>
 export const WaitForCiSchema = z.enum(['auto', 'always', 'never'])
 export type WaitForCi = z.infer<typeof WaitForCiSchema>
 
-export const ReviewEventSchema = z.enum(['COMMENT', 'REQUEST_CHANGES'])
+export const ReviewEventSchema = z.enum(['COMMENT', 'REQUEST_CHANGES', 'APPROVE'])
 export type ReviewEvent = z.infer<typeof ReviewEventSchema>
 
 export const RepositoryIdSchema = z.uuid()
