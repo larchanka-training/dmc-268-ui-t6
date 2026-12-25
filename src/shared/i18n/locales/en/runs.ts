@@ -45,7 +45,6 @@ export const runs = {
     restart: 'Restart',
   },
   errors: {
-    runNotFound: 'Run not found',
     runLoadFailed: 'Could not load the run',
     runLoad: 'Error loading the run',
     diffNotFound: 'No diff found for this run',
@@ -89,16 +88,18 @@ export const runs = {
     stale: 'no response > 10 min',
     dropped_one: '{{count}} finding not shown: it failed the format check',
     dropped_other: '{{count}} findings not shown: they failed the format check',
-    summaryOnly: 'Summary-only run (diff > 3,000 lines)',
+    summaryOnly: 'Summary-only run (no line-by-line review)',
   },
   diff: {
     noDiff: 'No diff',
     binary: 'Binary file or empty diff',
     viewLabel: 'Diff view: {{file}}',
     outside: 'Findings outside the diff',
-    tooLargeTitle: 'The diff is too large',
-    tooLarge:
-      'More than 3,000 lines: only the file list is shown, there is no line-by-line review.',
+    summaryOnlyTitle: 'No line-by-line review',
+    summaryOnlyBody: 'Only the file list is shown, and there is no line-by-line review.',
+    purgedTitle: 'Diff deleted as outdated',
+    purgedBody:
+      'The run is past its retention period, so its diff text was deleted. The verdict, severity counts and findings remain.',
     rule: 'rule: {{name}}',
     showMore_one: 'Show {{count}} more line',
     showMore_other: 'Show {{count}} more lines',

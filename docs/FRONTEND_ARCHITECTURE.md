@@ -52,7 +52,9 @@ antd, TanStack Query и jsdom — патчи от 2026-09-24.
 | Ф-24 | Переключатель RAG — `PATCH { ragEnabled }` сразу, вне черновика формы; статус индекса — `ragIndex` из `['repos']`; опрос 5 с / 120 с                                 | Как у авто-ревью (Ф-17); тексты статусов — по api#145 (§5); копии в сторе нет (Ф-7). Опрос — только на `building` и после включения здесь (§2); мок строит индекс по числу GET (§8) (Refs ui#102).                            |
 | Ф-25 | SSE: одна инвалидация префикса прогона и объединение целей в пределах разобранного чанка (§2)                                                                        | Перекрывающиеся ключи отменяли и повторяли HTTP-запросы; следующий чанк сохраняет отмену старого refetch ради свежих данных (Refs ui#161).                                                                                    |
 | Ф-26 | Язык интерфейса: i18next, словари `en`/`ru` в `src/shared/i18n`, английский по умолчанию; переключатель: `features/language` (меню профиля, рядом с темой)           | #182: продукт открывается по-английски, выбор языка сохраняется (`dmc_language`). Полноту `ru` проверяет `check-types`, кириллицу вне словарей отклоняет `pnpm lint`; тесты идут на RU (`src/test/setup.ts`).                 |
-| Ф-27 | Текущий workspace: один источник `useCurrentWorkspace` (`features/workspace`); в Zustand и localStorage (`dmc_current_workspace`) — только выбранный id              | ui#207: список — запрос `['auth', 'me']` (Ф-7), текущий вычисляется при рендере; выбор общий на всё приложение, как тема и язык, поэтому стор не в виджете (§2).                                                              |
+| Ф-27 | Текущий workspace: один источник `useCurrentWorkspace` (`features/workspace`); в Zustand и localStorage (`dmc_current_workspace`) — только выбранный id              | ui#207: список — запрос `['auth', 'me']` (Ф-7), текущий вычисляется при рендере; выбор общий на всё приложение, как тема и язык, поэтому стор не в виджете (§2). Стор экспортируется для тестов страниц (§2).                 |
+| Ф-28 | Настройки workspace: маршрут `/settings` (ленивый), пункт меню в `AppSidebar` и матрица ролей ADR 0002 §11                                                           | ui#304: единый экран для команды, биллинга и Danger Zone (удаление workspace по ui#300 / ADR 0003); чтение роли из `workspaces[].role` `/auth/me` (придёт в api#373, до него fail-safe режим «только чтение», §9).            |
+| Ф-29 | Песочница: предварительный контракт api#311 — в `entities/review/model/rulesSimulation.ts` и `pages/playground/lib/simulationErrors.ts`; отказ — по форме тела       | Эндпоинта в api нет (api#311 в Todo), тело задачи оставляет формы ответов открытыми; ui пишется на моках, и PR api правит только эти два файла (Refs ui#187).                                                                 |
 
 Ф-11 уточнено 2026-09-24 (#49): TypeScript поднят 5.9.3 → 6.0.3. Потолок — именно 6.0.x, а не
 «6.x»: у TypeScript 7.0 нет JS API компилятора, поэтому peer typescript-eslint остаётся
@@ -160,7 +162,8 @@ flowchart TD
 | Правила: статус `.review/rules.md`               | `entities/repository`, `widgets/repository-rules`, `pages/repositories/RepositorySettingsPage`          |
 | Журнал прогонов (`/audit`)                       | `entities/run`, `features/audit-filter`, `pages/audit`                                                  |
 | Дашборд качества (`/analytics`)                  | `entities/metrics`, `features/analytics-filter`, `pages/analytics`                                      |
-| Песочница правил (`/playground`)                 | `entities/repository`, `widgets/repository-rules`, `pages/playground`                                   |
+| Песочница правил (`/playground`)                 | `entities/repository`, `entities/review`, `widgets/repository-rules`, `pages/playground`                |
+| Настройки workspace (`/settings`)                | `entities/user`, `features/workspace`, `features/workspace-settings`, `pages/settings`                  |
 
 Контракт списка токенов агента и его Zod-схема находятся в `features/auth/api/agentTokens.ts`;
 окно управления — в `features/auth/ui/AgentTokensDialog.tsx`.
@@ -184,6 +187,8 @@ flowchart TD
 src/App.returnTo.test.tsx
 src/App.test.tsx
 src/App.tsx
+src/app/layouts/NetworkStatusNotice.module.css
+src/app/layouts/NetworkStatusNotice.tsx
 src/app/layouts/ProtectedLayout.returnTo.test.tsx
 src/app/layouts/RootErrorFallback.module.css
 src/app/layouts/RootErrorFallback.tsx
@@ -208,6 +213,7 @@ src/app/mocks/mockRunsList.fixture.ts
 src/app/mocks/mockTransport.test.ts
 src/app/mocks/mockTransport.ts
 src/app/mocks/mockTransport.walkingRun.test.ts
+src/app/networkStatus.test.tsx
 src/app/providers/QueryProvider.tsx
 src/app/providers/RunStreamBridge.tsx
 src/app/providers/UiProvider.diffTheme.test.tsx
@@ -223,6 +229,7 @@ src/app/providers/runStreamConnect.ts
 src/app/providers/useRunStream.test.tsx
 src/app/providers/useRunStream.ts
 src/app/rootErrorBoundary.test.tsx
+src/app/routes.notFound.test.tsx
 src/app/routes.offline.test.tsx
 src/app/routes.tsx
 src/app/runDetailLoading.page.test.tsx
@@ -413,6 +420,7 @@ src/pages/login/LoginPage.module.css
 src/pages/login/LoginPage.motion.test.tsx
 src/pages/login/LoginPage.test.tsx
 src/pages/login/LoginPage.tsx
+src/pages/not-found/NotFoundPage.tsx
 src/pages/playground/PlaygroundPage.module.css
 src/pages/playground/PlaygroundPage.test.tsx
 src/pages/playground/PlaygroundPage.tsx
@@ -438,6 +446,7 @@ src/pages/runs/RunDetailPage.empty.test.tsx
 src/pages/runs/RunDetailPage.filters.test.tsx
 src/pages/runs/RunDetailPage.module.css
 src/pages/runs/RunDetailPage.progress.test.tsx
+src/pages/runs/RunDetailPage.purged.test.tsx
 src/pages/runs/RunDetailPage.search.test.tsx
 src/pages/runs/RunDetailPage.test.tsx
 src/pages/runs/RunDetailPage.tsx
@@ -446,6 +455,9 @@ src/pages/runs/RunsPage.test.tsx
 src/pages/runs/RunsPage.tsx
 src/pages/runs/lib/runLoadErrors.test.ts
 src/pages/runs/lib/runLoadErrors.ts
+src/pages/settings/WorkspaceSettingsPage.module.css
+src/pages/settings/WorkspaceSettingsPage.test.tsx
+src/pages/settings/WorkspaceSettingsPage.tsx
 src/shared/api/apiErrorMessage.test.ts
 src/shared/api/apiErrorMessage.ts
 src/shared/api/client.test.ts
@@ -643,10 +655,14 @@ src/widgets/diff-viewer/ui/InlineComment.test.tsx
 src/widgets/diff-viewer/ui/InlineComment.tsx
 src/widgets/diff-viewer/ui/LoadMoreContext.tsx
 src/widgets/diff-viewer/ui/RunDiff.filters.test.tsx
+src/widgets/diff-viewer/ui/RunDiff.purged.test.tsx
 src/widgets/diff-viewer/ui/RunDiff.test.tsx
 src/widgets/diff-viewer/ui/RunDiff.tsx
 src/widgets/diff-viewer/ui/diff-layout.css
 src/widgets/diff-viewer/ui/diff-theme.css
+src/widgets/not-found/index.ts
+src/widgets/not-found/ui/NotFoundContent.module.css
+src/widgets/not-found/ui/NotFoundContent.tsx
 src/widgets/repository-list/index.ts
 src/widgets/repository-list/lib/accessRefreshPresentation.test.ts
 src/widgets/repository-list/lib/accessRefreshPresentation.ts
@@ -714,14 +730,16 @@ src/widgets/run-inspector/ui/RunProgressBar.tsx
 | Текущий workspace                     | id в Zustand и localStorage (`dmc_current_workspace`), `features/workspace`; читать — `useCurrentWorkspace` (ниже)         | — (список — `['auth', 'me']`; выбранного id нет в ответе — текущий первый доступный)                                                                                                                                                                                                                                              |
 | Статус `.review/rules.md`             | TanStack Query, ключ `['repoRulesStatus', id]` — вне `['repos']` (ниже)                                                    | открытие (`'always'`), `gcTime: 0`, опрос `pending` и повтора `retryable unavailable` раз в 3 с до 60 с                                                                                                                                                                                                                           |
 | Черновик настроек репозитория         | `useState` в `RepositorySettingsForm`: снимок на открытии (baseline) и правки пользователя, не копия кэша                  | — (живёт с формой; `key={repoId}`, `resetTo`)                                                                                                                                                                                                                                                                                     |
-| Песочница правил (`/playground`)      | `useState` в `PlaygroundPage`: репозиторий, источник правил, режим, файл, код, черновик правил `{ repoId, text }`          | — (живёт со страницей; текст файла правил — из `['repoRulesStatus', id]`, не копируется; ответ сервера, в том числе после опроса `pending`, черновик не затирает)                                                                                                                                                                 |
+| Песочница правил (`/playground`)      | `useState` в `PlaygroundPage`: репозиторий, источник правил, режим, файл, код, черновик правил `{ repoId, text }`          | — (живёт со страницей; текст файла правил — из `['repoRulesStatus', id]`, не копируется; ответ сервера, в том числе после опроса `pending`, черновик не затирает; последняя симуляция `{ id, repositoryName, input }` — тоже `useState`, её ответ — `['rulesSimulation', id]`, Ф-29)                                              |
 | Черновики комментариев                | —                                                                                                                          | future (не реализовано в этом спринте)                                                                                                                                                                                                                                                                                            |
 
 **Текущий workspace (ui#207, Ф-27).** Где хранится: выбранный id — в `useWorkspaceStore`
 (`features/workspace/model/store.ts`) и в localStorage (`dmc_current_workspace`), поэтому выбор переживает
 перезагрузку; список — только в запросе `['auth', 'me']`. Читать текущий workspace можно одним способом:
 `useCurrentWorkspace(isAuthenticated)` возвращает `{ workspaces, current, select }`; `current` вычисляется при
-рендере: выбранный, иначе первый из ответа, `null` только без единого workspace. Экраны баланса, расхода и
+рендере: выбранный, иначе первый из ответа, `null` только без единого workspace. Стор `useWorkspaceStore` также
+экспортируется из `features/workspace` для управления состоянием выбора в тестах страниц (сброс `selectedId`
+в `null`), тогда как продуктовые компоненты используют исключительно `useCurrentWorkspace`. Экраны баланса, расхода и
 команды (ui#208, ui#209, ui#210) берут его отсюда на уровне `pages`/`widgets`; слайс `features` получает id
 пропом от страницы: импортировать соседний слайс нельзя (§1). Сохранённый id, которого нет в успешном ответе,
 заменяется первым доступным (эффект в хуке): вернувшийся позже workspace сам текущим не станет. Пока запрос
@@ -1465,6 +1483,7 @@ RunStatusSchema = enum(queued|running|publishing|succeeded|failed|cancelled|skip
 RunSession = { id, engine: fast|deep, model, status, trigger: webhook|manual|rerun|dry_run,
   createdAt, startedAt, finishedAt, attempt, cancelRequested, summaryOnly,
   pullRequest: PullRequestRef, actionCount, errorCode,
+  policyDiagnostic?: RulesDiagnostic | null (api#204),
   usage: { tokensIn, tokensOut, costUsd }, triggeredBy: string|null }
 RunAction = { id, runId, index, tool, request: unknown, response: unknown|null,
   responseRef, startedAt, durationMs }
@@ -1553,9 +1572,13 @@ Summary-only прогон (дифф больше 3 000 строк, Р-15 в [SD 
 выводить из содержимого `patch`. `RawFileDiff.patch` — обязательный `string | null` (отсутствие поля
 по-прежнему отклоняется), `RunSession.summaryOnly` — обязательный `boolean`, как `cancelRequested`.
 
-Run detail (Ф-16; [PIPELINE_SPEC §11][ps-11], схема `RunDetail` в [`openapi.yaml`][openapi]): Zod —
+Run detail (Ф-16; [PIPELINE_SPEC §11][ps-11], [§1.2][ps-1.2] для очищенных прогонов, схема
+`RunDetail` в [`openapi.yaml`][openapi]): Zod —
 `RunDetailSchema` в `entities/run`: все пять полей сверх `RunSession` обязательные, `summary`, `verdict` и
-`budget` — nullable, `findings` и `severityCounts` — нет; ответ без них — ошибка разбора.
+`budget` — nullable, `findings` и `severityCounts` — нет; ответ без них — ошибка разбора. Шестое поле,
+`dataPurged` (api#457: задача очистки стёрла текст диффа), тоже обязательно по контракту API, но в Zod
+задано как `z.boolean().default(false)`, поэтому ответ старого API без этого поля разбирается как
+«не очищен» (`false`).
 Элементы `findings[]` валидируются через `FindingViewSchema` из `entities/review` (`entities/run/api/index.ts`) —
 единственное осознанное пересечение слайсов run→review на границе парсинга API.
 Карточки строятся по `findings` (`FindingView`, якорь `endLine ?? newLine`, §6).
@@ -1862,13 +1885,13 @@ PATCH с переключателя, ничем другим не дополня
 
 Компоненты (`src/widgets/diff-viewer/`):
 
-| Компонент         | Файл                     | Props                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DiffViewer`      | `ui/DiffViewer.tsx`      | `file: FileDiff`, `findings?: FindingView[]`, `comments?: ReviewComment[]`, `totalLines?: number`, `diffTotalLines?: number`, `searchActive?: boolean`, `onLoadMore?: (gap: ContextGap) => void`                                                                                                                                                                                                                                                                           |
-| `InlineComment`   | `ui/InlineComment.tsx`   | `finding: FindingView`, `file?: FileDiff`, `defaultExpanded?: boolean`, `showFile?: boolean` — находка или комментарий, привязанный к строке диффа (виджет `react-diff-view`); свёрнут, пока не раскрыт или не задан `defaultExpanded`; `showFile` называет файл в шапке карточки                                                                                                                                                                                          |
-| `DiffSuggestion`  | `ui/DiffSuggestion.tsx`  | `filename: string`, `removedLines: string[]`, `addedText: string` — правка из `suggestion` находки, через `<Diff>`                                                                                                                                                                                                                                                                                                                                                         |
-| `LoadMoreContext` | `ui/LoadMoreContext.tsx` | кнопка дочитывания контекста в зазоре между хунками                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `RunDiff`         | `ui/RunDiff.tsx`         | `summaryOnly: boolean`, `files: FileDiff[]`, `findings: FindingView[]`, `comments?: ReviewComment[]`, `budgetFiles?: FileDiff[]`, `fileTotalLines?`, `onLoadMore?`, `filters?: FindingFilters`, `onFiltersChange?`, `onFiltersQueryChange?`, `onFiltersReset?`, `commentsPending?: boolean`, `findingsPending?: boolean`, `findingsExpected?: boolean`, `filtersNavigationKey?: number`, `subscribeToFiltersNavigation?: SubscribeFilterNavigation` — дифф прогона целиком |
+| Компонент         | Файл                     | Props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DiffViewer`      | `ui/DiffViewer.tsx`      | `file: FileDiff`, `findings?: FindingView[]`, `comments?: ReviewComment[]`, `totalLines?: number`, `diffTotalLines?: number`, `searchActive?: boolean`, `onLoadMore?: (gap: ContextGap) => void`                                                                                                                                                                                                                                                                                                   |
+| `InlineComment`   | `ui/InlineComment.tsx`   | `finding: FindingView`, `file?: FileDiff`, `defaultExpanded?: boolean`, `showFile?: boolean` — находка или комментарий, привязанный к строке диффа (виджет `react-diff-view`); свёрнут, пока не раскрыт или не задан `defaultExpanded`; `showFile` называет файл в шапке карточки                                                                                                                                                                                                                  |
+| `DiffSuggestion`  | `ui/DiffSuggestion.tsx`  | `filename: string`, `removedLines: string[]`, `addedText: string` — правка из `suggestion` находки, через `<Diff>`                                                                                                                                                                                                                                                                                                                                                                                 |
+| `LoadMoreContext` | `ui/LoadMoreContext.tsx` | кнопка дочитывания контекста в зазоре между хунками                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `RunDiff`         | `ui/RunDiff.tsx`         | `summaryOnly: boolean`, `dataPurged?: boolean`, `files: FileDiff[]`, `findings: FindingView[]`, `comments?: ReviewComment[]`, `budgetFiles?: FileDiff[]`, `fileTotalLines?`, `onLoadMore?`, `filters?: FindingFilters`, `onFiltersChange?`, `onFiltersQueryChange?`, `onFiltersReset?`, `commentsPending?: boolean`, `findingsPending?: boolean`, `findingsExpected?: boolean`, `filtersNavigationKey?: number`, `subscribeToFiltersNavigation?: SubscribeFilterNavigation` — дифф прогона целиком |
 
 Поток данных:
 
@@ -1906,23 +1929,36 @@ flowchart LR
 строка по-прежнему бросает ошибку. Флаг отделяет «диффа нет в снимке» от «бинарный или пустой
 дифф»: `DiffViewer` проверяет `hasPatch` раньше и показывает «Без диффа».
 
-Summary-only прогон рисует `RunDiff`: при `summaryOnly: true` — `Alert` «Дифф слишком большой»
-(больше 3 000 строк, построчного ревью нет) и список имён файлов, без `DiffViewer` и хунков; при
-`false` — `DiffViewer` на каждый файл (имя файла он выводит, находки по `finding.file` отбирает сам;
-комментарии ревью `RunDiff` заранее сливает с находками через `mergeFindings`, `lib/mergeFindings.ts`).
-В summary-only все `run.findings` показываются по одному разу в общем блоке «Замечания вне диффа»,
-в том числе для файлов с `patch` и чанками; комментарии `/comments` в эту ветку не добавляются.
-После larchanka-training/dmc-268-api-t6#365 новые summary-only прогоны не вызывают модель;
-находки в этой ветке возможны у более ранних прогонов.
-В обычном прогоне сливаются все комментарии: если файла нет в `/diff`, `hasPatch: false` или
-чанки пусты, карточка попадает в общий блок «Замечания вне диффа» ровно один раз (#114).
-У файлов с чанками сохраняются инлайн-карточки и отдельный блок вне строк конкретного файла.
-Карточка общего блока называет свой файл (`showFile`, `FilePath` в строке-заголовке, #150): над ней
-нет шапки этого файла, а файла вне `/diff` на странице больше нигде не видно. Инлайн-карточки и блок
-конкретного файла стоят под его шапкой и пути не показывают.
-`RunDiff` получает флаг, а не весь `RunSession`, — виджет не зависит от
-`entities/run`. Страница `RunDetailPage` (`/runs/:runId`) передаёт `run.summaryOnly` и
-`findings` из `RunDetail` в `RunDiff` (TanStack Query, ключи §2).
+`RunDiff` поддерживает три режима (`noDiff = summaryOnly || dataPurged`):
+
+- **Обычный прогон (`summaryOnly: false`, `dataPurged: false`):** рисует `DiffViewer` на каждый файл (имя файла
+  выводит сам, находки по `finding.file` отбирает сам; комментарии ревью `RunDiff` заранее сливает с находками
+  через `mergeFindings`, `lib/mergeFindings.ts`). Если файла нет в `/diff`, `hasPatch: false` или чанки пусты,
+  карточка попадает в общий блок «Замечания вне диффа» ровно один раз (#114). У файлов с чанками сохраняются
+  инлайн-карточки и отдельный блок вне строк конкретного файла. Карточка общего блока называет свой файл
+  (`showFile`, `FilePath` в строке-заголовке, #150): над ней нет шапки этого файла, а файла вне `/diff` на
+  странице больше нигде не видно. Инлайн-карточки и блок конкретного файла стоят под его шапкой и пути не
+  показывают.
+- **Summary-only прогон (`summaryOnly: true`, `dataPurged: false`):** `Alert` «Построчного ревью нет»
+  (`SUMMARY_ONLY_ALERT_TITLE`, ключ `runs.diff.summaryOnlyTitle`) и список имён файлов,
+  без `DiffViewer`, хунков и `onLoadMore`. Все `run.findings` показываются по одному разу в общем блоке
+  «Замечания вне диффа», в том числе для файлов с `patch` и чанками; комментарии `/comments` в эту ветку не
+  добавляются (`displayedFindings` при `summaryOnly: true` возвращает только `findings`). После
+  larchanka-training/dmc-268-api-t6#365 новые summary-only прогоны не вызывают модель; находки в этой ветке
+  возможны у более ранних прогонов.
+- **Очищенный прогон (`dataPurged: true`, api#457 / `PIPELINE_SPEC §1.2`):** `Alert` «Дифф удалён как
+  устаревший» (`runs.diff.purgedTitle` и `runs.diff.purgedBody`), список имён файлов (без `DiffViewer`, хунков и
+  `onLoadMore`), а все замечания в общем блоке «Замечания вне диффа». У очищенного summary-only
+  (`summaryOnly: true` и `dataPurged: true`) из двух плашек показывается только плашка очистки, а список имён
+  файлов и `run.findings` остаются. Признаком очищенного прогона служит именно `dataPurged`, а не
+  `patch: null` (который также бывает у бинарных и слишком больших файлов).
+  Комментарии `/comments` сливаются с находками через `mergeFindings`, если прогон не summary-only
+  (`summaryOnly: false`), и не добавляются, если `summaryOnly: true`.
+
+`RunDiff` получает флаги `summaryOnly` и `dataPurged`, а не весь `RunSession` — виджет не зависит от
+`entities/run`. Страница `RunDetailPage` (`/runs/:runId`) передаёт `run.summaryOnly`, `run.dataPurged`,
+`findings` из `RunDetail` в `RunDiff` (TanStack Query, ключи §2) и отключает `onLoadMore`, когда
+`run.summaryOnly || run.dataPurged`.
 
 Общий бюджет Ф-18 (`highlightBudgetLines`) считает только файлы с грамматикой и только строки
 патча как он пришёл (`budgetFiles`, до дозагрузки контекста), а лимит на файл в `tokensForHunks`
@@ -2072,14 +2108,16 @@ Enter в поле поиска страницу не перезагружает.
 
 Множество M — все замечания, которые показываются без фильтров:
 
-- обычный прогон: `run.findings` ∪ все комментарии ревью (`/comments`), слитые по `id`
-  (`mergeFindings`; находка из `findings` важнее комментария с тем же `id`). Комментарии к
-  отсутствующим в `/diff` файлам, файлам без патча или без чанков входят в M и общий блок
-  «Замечания вне диффа» (#114). Имя файла, известное только из комментария, входит в варианты
-  фильтра файлов; счётчик варианта берётся из M до применения любых фильтров;
-- summary-only прогон: только `run.findings` — все они входят в общий блок «Замечания вне диффа»
-  независимо от `patch` и чанков, а комментарии `/comments` эта ветка не рисует. M, счётчик
-  показанных находок и числа у вариантов файлов берутся из того же набора карточек.
+- прогон с `summaryOnly: false` (обычный и очищенный с `dataPurged: true`): `run.findings` ∪ все комментарии
+  ревью (`/comments`), слитые по `id` (`mergeFindings`; находка из `findings` важнее комментария с тем же
+  `id`). У обычного прогона в общий блок «Замечания вне диффа» (#114) попадают комментарии к отсутствующим в
+  `/diff` файлам, файлам без патча или без чанков; у очищенного прогона (`dataPurged: true`) — весь набор M.
+  Имя файла, известное только из комментария, входит в варианты фильтра файлов; счётчик варианта берётся из M
+  до применения любых фильтров;
+- summary-only прогон (`summaryOnly: true`, включая очищенный summary-only): только `run.findings` — все они
+  входят в общий блок «Замечания вне диффа» независимо от `patch` и чанков, а комментарии `/comments` эта
+  ветка не рисует. M, счётчик показанных находок и числа у вариантов файлов берутся из того же набора
+  карточек.
 
 Страница определяет `findingsPending` через `isActive(run.status)` (`queued`, `running`,
 `publishing`) и передаёт его в `RunDiff` и панель. Это состояние отдельно от ожидания `/comments`;
@@ -2096,14 +2134,14 @@ Enter в поле поиска страницу не перезагружает.
 - выбран файл (эффективный фильтр не пуст) — дифф и находки только этих файлов;
 - пока `findingsPending`, содержательный фильтр (критичность или непустой поиск) сохраняется
   в панели и URL, но не скрывает файлы без находок; эффективный выбор файлов продолжает
-  ограничивать дифф и список summary-only. Уже доступные карточки фильтруются как обычно;
+  ограничивать дифф и список имён файлов. Уже доступные карточки фильтруются как обычно;
 - пока `commentsPending` у `succeeded` или `cancelled`, содержательный фильтр показывает только
   файлы с уже известными подходящими находками. Если известных находок нет, дифф временно скрыт
   до ответа `/comments`; у `failed` и `skipped` этот признак `false`, поэтому дифф виден сразу;
 - если отображаемых находок нет совсем и `commentsPending` равен `false` (в том числе у `failed`, `skipped`, отменённого до
   публикации `cancelled`), содержательный фильтр из URL не скрывает дифф и не вызывает сообщение
   о пустом результате фильтра. Эффективный выбор файлов продолжает действовать;
-- после завершения прогона содержательный фильтр скрывает файлы без подходящей находки: дифф, блок «Замечания вне диффа» и строка в списке summary-only. Если скрыты все
+- после завершения прогона содержательный фильтр скрывает файлы без подходящей находки: дифф, блок «Замечания вне диффа» и строка в списке имён файлов. Если скрыты все
   строки, списка нет вовсе — второго пустого состояния antd `List` не появляется. Для `cancelled`
   с опубликованными находками действует то же правило, что для `succeeded`;
 - блок «Замечания вне диффа» (у файла и общий по прогону) рисуется, только когда в нём есть
@@ -2115,8 +2153,8 @@ Enter в поле поиска страницу не перезагружает.
 - ничего не подходит, а фильтр действует (эффективный фильтр файлов не пуст или задан содержательный
   фильтр) — сообщение «Нет замечаний, подходящих под фильтры» с кнопкой сброса; рисует его сама
   панель (`empty`), чтобы кнопка в сообщении очищала и поле поиска. Одинокий `file=` неизвестного
-  файла и прогон без замечаний даже при содержательном фильтре сообщения не вызывают. В summary-only ветке
-  сообщение стоит под панелью, выше «Дифф слишком большой». Пока `findingsPending`, итогового
+  файла и прогон без замечаний даже при содержательном фильтре сообщения не вызывают. В ветке `noDiff`
+  сообщение стоит под панелью, выше плашки («Построчного ревью нет» или «Дифф удалён как устаревший»). Пока `findingsPending`, итогового
   пустого состояния нет. Пока `commentsPending`, сообщения тоже нет: набор ещё неполон, и запрос, который подходит только комментарию, не
   должен мигать «ничего нет» (счётчик при этом может поменяться, когда комментарии придут);
 - бюджет подсветки Ф-18 считается по всем файлам, как пришли (`budgetFiles ?? files`), а не по
@@ -2128,7 +2166,12 @@ Enter в поле поиска страницу не перезагружает.
 одной группой; в jsdom нет раскладки, поэтому ширину для чипов `Select` даёт
 `src/test/responsiveSelectLayout.ts`, в узкий селект — один чип и «+N»),
 `widgets/diff-viewer/ui/RunDiff.filters.test.tsx` (каждый фильтр, сочетания, блоки «вне диффа»,
-summary-only, сохранение ручного сворачивания при завершении прогона, бюджет подсветки), `pages/runs/RunDetailPage.filters.test.tsx` (URL: загрузка,
+summary-only, сохранение ручного сворачивания при завершении прогона, бюджет подсветки),
+`widgets/diff-viewer/ui/RunDiff.purged.test.tsx` (плашка очистки, имена файлов и находки вместо
+диффа, прогон без файлов, одна плашка у очищенного summary-only, английский текст, фильтр файлов),
+`pages/runs/RunDetailPage.purged.test.tsx` (очищенный мок-прогон на странице: плашка вместо диффа,
+вердикт, счётчики и находки на месте),
+`pages/runs/RunDetailPage.filters.test.tsx` (URL: загрузка,
 мусор, `push` / `replace`, другой прогон, сброс, ожидание `/comments`, все три активных статуса
 с severity/search URL, переход к успеху, неизвестные и смешанные файлы без переписывания URL,
 очистка «Файлов» при неизвестном `file=`, который становится известным позже),
@@ -2327,7 +2370,7 @@ React, без `innerHTML`.
 английского текста. Прогресс-бар тоже остаётся на `reasonText` и не переключается на девять фраз
 карты. В списке `/runs` рядом со статусом видна фраза карты без кода; неизвестный код и
 `errorCode: null` список не меняют. Заголовок summary-only — константа `SUMMARY_ONLY_ALERT_TITLE`
-в `RunDiff` (ключ `runs.diff.tooLargeTitle`). Если размер PR так и останется режимом summary-only,
+в `RunDiff` (ключ `runs.diff.summaryOnlyTitle`, «Построчного ревью нет»). Если размер PR так и останется режимом summary-only,
 Ч.4 меняет эту константу, а не вёрстку.
 
 `ActionTree` (`src/widgets/run-inspector/ui/ActionTree.tsx`) — дерево действий поверх antd `Tree`.
@@ -2643,6 +2686,14 @@ checkpoint или ошибка до входа в `traced_step` могут ос�
   `verify:prod-bundle` ловит префиксы фикстурных id и чанк `mockTransport-*.js`; в `dist/assets` нет ни
   `000000000011`, ни `startMockRunEvents`.
 
+### Очищенный прогон (Refs ui#243)
+
+`mockPurgedRun` (`11111111-1111-4111-8111-000000000013`, PR #43, `src/app/mocks/mockRunReview.ts`)
+добавлен в `mockRunsListPage.items`. Прогон `succeeded`, завершён за 109 дней до `MOCK_NOW`: это
+больше 90 дней, срока хранения в api по умолчанию (`RUN_DATA_RETENTION_DAYS`, PIPELINE_SPEC §1.2).
+`dataPurged: true`, `verdict: 'attention'`, два файла (`src/archive/cleanup.ts`,
+`src/archive/policy.ts`) с `patch: null` и две находки (`high`, `medium`).
+
 ### Репозитории, правила и история (Refs ui#93)
 
 - **Репозитории** (`mockRepositories`, `app-state.ts`) — по одному на каждый случай страницы настроек:
@@ -2718,6 +2769,19 @@ checkpoint или ошибка до входа в `traced_step` могут ос�
   (№2, `building`) → через 10 с (№3, `ready`) → опрос стоит. Срок «около 10 с»: любой другой GET, например при
   возврате в окно, продвигает сборку так же.
 
+### Симуляция песочницы (Refs ui#187)
+
+`src/app/mocks/mockRulesSimulation.ts` отвечает за `POST /repos/{id}/rules-simulations` и
+`GET /rules-simulations/{id}` по предварительному контракту (Ф-29). Симуляция идёт по числу GET, как
+индекс RAG: первый GET — `queued`, второй — `running`, третий и дальше — `succeeded` с тремя
+замечаниями: по тексту правил (если он не пуст), по дефолтной проверке `service-defaults:E2` и без
+правила; строки прижаты к числу строк кода, а в режиме «Дифф» это строки правой стороны первого
+ханка. Замечание по тексту правил ссылается (`requirementRefs`) на первую непустую строку этого
+текста. Пока предыдущая не закончена, `POST` отвечает `409` с её
+`id`; код больше 64 КиБ — `422 content_too_large`. Остальные отказы и `failed` — в тестах через
+`withMockTransportOverlay`. Id фикстуры начинаются с `5a5a5a5a-5a5a-4a5a-8a5a`, этот префикс ищет
+`scripts/verify-prod-bundle.sh`; `initMockTransport()` забывает симуляции.
+
 Валидация — тестом: `src/app/mocks/app-state.test.ts` прогоняет весь мок через Zod-схемы
 (`RunSessionSchema`, `FileDiffSchema`, `ReviewCommentSchema`, `RunActionSchema`, `RepositorySchema`)
 и проверяет, что `parse` не бросает исключение; статусы правил — `RulesStatusSchema` в
@@ -2740,7 +2804,9 @@ issue прямо выносит подключение логирования з
 «Документация» в меню пользователя (`AppSidebar` передаёт его в `UserMenu` рядом с выбором темы,
 открывается в новой вкладке). Пусто — `DEFAULT_DOCS_URL` (`https://staging.dmc268-t6.axyi.ru/docs`,
 документация живёт на хосте лендинга под `/docs`, `docs/CICD.md` §4.2); не `http(s)://` URL — ошибка
-разбора env при старте. Задаётся при сборке (`build-args` образа UI, `Dockerfile`), как `VITE_API_BASE_URL`; в `ci-cd.yml` для него build-arg пока нет, образ берёт `DEFAULT_DOCS_URL`.
+разбора env при старте. Задаётся при сборке (`build-args` образа UI, `Dockerfile` и `ci-cd.yml`
+— `VITE_DOCS_URL=${{ vars.VITE_DOCS_URL }}`), как `VITE_API_BASE_URL`; если переменная не задана,
+образ берёт `DEFAULT_DOCS_URL`.
 
 **Роутер.** Установлен **react-router 8** (^8.4.0, peer react ≥ 19.2.7 — выполняется), настроен в `src/app/routes.tsx`. Лэйауты (`AppLayoutRoute`, `ProtectedLayout`, `PageFallback`, `RouteErrorFallback`) и обёртки страниц (`RoutedRepositoriesPage` и др.) вынесены в `src/app/layouts/`, чтобы файл роутера оставался чистой конфигурацией маршрутов без отключения правил Fast Refresh (`react-refresh/only-export-components`). Страницы подключаются через `lazyRoute` (`src/app/layouts/lazyRoute.tsx`), а не `lazy`: чанк, упавший при `navigator.onLine === false`, показывает `RouteOfflineNotice` внутри лэйаута и открывается сам по событию `online`, вместе с заново запрошенными стилями, которые preload-помощник Vite сам не повторяет. Отказ при наличии сети (чанк пропал после деплоя или сеть ещё не готова после `online`) идёт в `RouteErrorFallback`: «Повторить попытку» там перезагружает страницу на том же адресе.
 `PageFallback` ничего не рисует: это метка ожидания `PageLoading` из дизайн-системы. Та же метка отмечает проверку сессии в `ProtectedLayout` и первичную загрузку данных прогона в `RunDetailPage` (`runQuery.isLoading`). Кольцо одно на приложение, его показывает `PageLoaderHost` в `UiProvider`: по центру окна, не раньше чем через 300 мс непрерывного ожидания, с плавным появлением и исчезновением (`docs/DESIGN_SYSTEM.md` §7). Фоновый refetch с данными в кэше оставляет страницу видимой; ожидание диффа и журнала действий остаётся секционным. Интеграция маршрута, страницы и хоста проверяется в `src/app/runDetailLoading.page.test.tsx`.
@@ -2757,6 +2823,33 @@ issue прямо выносит подключение логирования з
 эффекте, который при его падении не выполнился. `error.message` экран не показывает, ошибку пишет в
 консоль сам React. Тот же `ErrorBoundary` без `fallback` держит упавший график `/analytics` внутри
 его блока: на месте графика `Alert` «Не удалось загрузить этот блок, обновите страницу».
+
+**Страница 404 (Refs ui#238, ui#301).** Неизвестный адрес ловит `path: '*'` последним дочерним маршрутом
+`AppLayoutRoute`: вошедший видит `NotFoundPage` (`src/pages/not-found/`), которая рендерит
+общий виджет `NotFoundContent` (`src/widgets/not-found/`) внутри оболочки с
+боковым меню — `Result` 404, кнопку-ссылку «К репозиториям» (`href` и
+`useLinkClickHandler`, адрес в строке браузера не меняется) и блок выбора из активных
+воркспейсов (`useCurrentWorkspace`, блок опускается без доступных воркспейсов; `select(id)`
+вызывается после `handleClick(event)` только при `event.defaultPrevented`, чтобы Ctrl/Cmd-клик
+в новой вкладке не переключал активный workspace текущей вкладки). Тот же `NotFoundContent`
+показывают `RunDetailPage` и `RepositorySettingsPage` при `ApiError` 404 по прямому адресу
+ресурса (`/runs/:id`, `/repositories/:id/settings`). Молчаливого редиректа на
+`/repositories` больше нет; `/` по-прежнему ведёт туда. Невошедший, как и с любым адресом, уходит на
+`/login`, `ProtectedLayout` сохраняет адрес в `returnTo`, и после входа открывается 404 этого адреса
+(`src/App.returnTo.test.tsx`). Страница подключена напрямую, не через `lazyRoute`: её ленивый чанк
+заставлял rolldown вынести свой рантайм в отдельный `rolldown-runtime-*.js`, который vendor-чанки
+импортируют статически, а `pnpm smoke:prod-app` это запрещает. Страница маленькая (`Result` уже в
+основном чанке из-за `RouteErrorFallback`) и в офлайне открывается без сети.
+
+**Признак потери сети (Refs ui#238).** `App` рендерит `NetworkStatusNotice`
+(`src/app/layouts/NetworkStatusNotice.tsx`) рядом с `RouterProvider`, поэтому он есть на любой
+странице, включая `/login`. Признак следует `onlineManager` TanStack Query — тому состоянию, которое
+ставит запросы на паузу (ui#216), поэтому признак и пауза запросов совпадают. О сети `onlineManager`,
+как и `navigator.onLine`, узнаёт по событиям `online` и `offline` окна: сеть без выхода в интернет их
+не даёт, и признак её не ловит. Пока `onlineManager` офлайн, внизу окна по центру стоит `Alert` warning поверх страницы:
+загруженное остаётся на месте, страницу он не сдвигает. Событие `online` снимает его без перезагрузки.
+Страничные признаки `RouteOfflineNotice` (незагруженный чанк, ui#245) и офлайн прогона (ui#216)
+остаются как были.
 
 **Маршрут настроек репозитория (Refs ui#93).** `/repositories/:repoId/settings` — дочерний маршрут
 `AppLayoutRoute` за `ProtectedLayout`; ленивая страница `RepositorySettingsPage` подключена обёрткой
@@ -2785,6 +2878,55 @@ issue прямо выносит подключение логирования з
 и показывает его через `RulesStatusView` виджета `repository-rules` без текста файла: текст стоит в
 редакторе правил. Ошибки `invalid` стоят на строках редактора, пока пользователь не правил текст: они
 относятся к файлу, который прочитал сервер, и после правки остаются только в статусе.
+
+«Симулировать ревью» (Ч.3) шлёт `POST /repos/{repoId}/rules-simulations` с режимом, именем файла,
+кодом и текстом правил и опрашивает `GET /rules-simulations/{id}` раз в 2 с (`useRulesSimulation`),
+пока статус не `succeeded` или `failed`; `4xx` и ответ не по схеме опрос тоже останавливают, сбой
+сервера — нет. Контракт предварительный (Ф-29). `409` с `id` — симуляция пользователя ещё идёт
+(например, после перезагрузки): страница следит за ней, а не показывает ошибку. Остальные отказы и
+`failed` — текст по случаю, `detail` api на экран не попадает. Ошибки правил из `422` стоят на
+строках редактора, пока в нём отправленный текст. Кнопка заблокирована без кода и пока текст правил
+неизвестен (`pending`, `unavailable`, `invalid` без текста, загрузка) и пользователь его не набрал:
+пустой `rulesMd` подменил бы правила репозитория дефолтами. Стоимость подписана репозиторием на
+момент отправки. Колонки страницы стоят каждая в своём `ErrorBoundary` (#238).
+
+Готовые примеры (ui#240) лежат статически в `pages/playground/model/presets.ts` (без импорта
+CodeMirror) и рендерятся компонентом `PresetBar` над редакторами: клик подставляет имя файла,
+код и правила (из `examples/rules/` в api для SQL Injection и архитектуры, плюс кодстайл) и
+сразу запускает симуляцию на выбранном репозитории; пока симуляция активна, кнопки примеров
+заблокированы; если репозиторий снят (`allowClear`), пример подставляется в редакторы без запуска
+с пояснением об оплате из бюджета workspace репозитория.
+
+Подсветка результата (Ч.4) новых запросов не делает. Отправленный ввод лежит в состоянии рядом с `id`
+симуляции, и `lib/simulationMarks.ts` считает по нему и по ответу, какие строки отметить. Строка
+замечания — строка кода, а у диффа строка нового файла, поэтому `lib/findingLines.ts` ищет её в
+тексте диффа по заголовкам ханков, в файле из `path` замечания. Подсветка стоит, пока в обоих
+редакторах отправленный текст и режим тот же: после правки кода или правил она снимается целиком,
+сводка и список остаются. Кнопка «Строка N» у замечания прокручивает редактор кода
+(`CodeEditorHandle.scrollToLine`), фокус остаётся на кнопке; после правки она ведёт на строку с тем же
+номером. У симуляции из `409` текст неизвестен: ни подсветки, ни кнопки нет. Сводка «Сработали
+правила» считает замечания по `ruleName`, замечания без правила в неё не входят. Если сработал
+`.review/rules.md`, у редактора правил стоит метка «Источник замечаний: N»; строки самих правил
+подсвечены, только когда их называет `requirementRefs` (api#311 Ч.5, форма предварительная, Ф-29).
+Ссылка с `checkId` — на текст дефолтной проверки, к строкам редактора она не относится.
+
+**Настройки workspace (ui#304).** `/settings` — ленивая страница за `ProtectedLayout` и
+`AppLayoutRoute` (`RoutedWorkspaceSettingsPage` в `src/app/layouts/RoutePages.tsx`). В боковом
+меню `AppSidebar` добавлен пункт «Настройки» с иконкой `IconSettings`, подсвечивающийся при
+переходе на `/settings`. Роль текущего пользователя считывается из `workspaces[].role` ответа
+`/api/auth/me` через `WorkspaceRoleSchema` (`owner` | `admin` | `billing` | `member`). Серверный
+источник `workspaces[].role` появится с задачей api#373 (по решению техлида от 11.11 страница
+вливается каркасом заранее): пока api#373 не смёржен, реальный API поле `role` не присылает,
+поэтому на живом бэкенде страница не падает и безопасно открывается в режиме «только чтение»
+(полная ролевая матрица проверяется в моках и тестах). Каркас страницы содержит секции: общие
+сведения (ID, имя, installation ID и `Tag` роли из `shared/ui`), команду и доступ (плейсхолдер
+под ui#210, доступен Owner и Admin) и баланс и тариф (плейсхолдер под ui#208, просмотр открыт
+всем четырём ролям — Owner, Admin, Billing, Member, а действия по пополнению и тарифам
+ограничены Owner, Admin, Billing по ADR 0002 §11.1); в секции Danger Zone (ui#300) владелец может удалить workspace с подтверждением по имени через `DeleteWorkspaceModal`. Ответ `404` от `DELETE /api/workspaces/{id}` считается успехом внутри `deleteWorkspace`, после чего `useDeleteWorkspace.onSuccess` (ui#301, ADR 0003 §8 п. 3) очищает кэш прочих запросов, инвалидирует `AUTH_ME_QUERY_KEY`, а `WorkspaceSettingsPage` переводит пользователя на `/repositories` с `{ replace: true, state: { focusTitle: true } }` для переноса фокуса на `<h1>` (`RepositoriesPage`).
+Для пользователей без роли (поле отсутствует, `null` или значение вне
+`owner | admin | billing | member`) до выката api#373 по ADR 0002 §11.2 п.3 действуют права Member
+(просмотр общих сведений и баланса/тарифа в режиме «только чтение», управление командой недоступно).
+Для недоступных секций выводится понятное объяснение с требованиями к роли по ADR 0002 §11.
 
 **Сборка и чанки.** `vite.config.ts`: `build.rolldownOptions.output.codeSplitting`
 (`vendor-react`, `vendor-query`, `vendor-zod`, `includeDependenciesRecursively: false`);
@@ -2937,9 +3079,10 @@ jsdom 30.1.0 их не предоставляет. Стаб `matchMedia` отв�
   `.review/rules.md` на странице настроек репозитория (§2, §5); редактора правил нет.
   Экран метрик есть: `/analytics` читает `GET /api/metrics/summary` (`entities/metrics`, §4, §5, §9).
   Журнал прогонов — `/audit`. `src/pages/` содержит экраны для реализованных областей (вход, коллбэк,
-  репозитории и их настройки, прогоны, аудит, аналитика), а также redirect с `/review` на прогоны.
+  репозитории и их настройки, прогоны, аудит, аналитика, настройки workspace — `/settings`), а также
+  redirect с `/review` на прогоны.
 - **Summary-only прогоны** (diff > 3000 строк, [SD §12][sd-12]) — схемы, адаптер и `RunDiff` поддерживают
-  с #42 (§4, §6); страница `/runs/:runId` (`RunDetailPage`) передаёт `run.summaryOnly` и findings в `RunDiff`.
+  с #42 (§4, §6); страница `/runs/:runId` (`RunDetailPage`) передаёт `run.summaryOnly`, `run.dataPurged` и findings в `RunDiff`.
 - **Фильтры замечаний** (ui#84, часть про фильтры) — реализованы: файлы, критичность D3 и поиск над
   диффом, состояние в URL (§2, §6). С #114 обычный прогон включает все комментарии, в том числе
   к файлам без патча, без чанков или отсутствующим в `/diff`: общий блок вне диффа, M,
@@ -2948,7 +3091,7 @@ jsdom 30.1.0 их не предоставляет. Стаб `matchMedia` отв�
   только поле, а страница — раз
   за паузу, когда `q` записан в URL (все `DiffViewer` без мемоизации); замеров на больших диффах не
   делали.
-- **antd `List` на summary-only прогоне** пишет в консоль предупреждение об устаревании. Так было
+- **antd `List` на summary-only и очищенном прогоне** пишет в консоль предупреждение об устаревании. Так было
   с #42, к фильтрам это не относится; follow-up — заменить `List` в `RunDiff` (отдельной задачей).
 - **`POST /api/runs/{id}/rerun`** — есть в [`openapi.yaml`][openapi] (реализация — api#34): `202` →
   новый `RunSession` в `queued` для текущего head SHA PR; `409`, если у PR уже есть активный прогон,
@@ -2995,6 +3138,7 @@ jsdom 30.1.0 их не предоставляет. Стаб `matchMedia` отв�
 [sd-12]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/SYSTEM_DESIGN.md#12-контракт-api--ui
 [sd-14]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/SYSTEM_DESIGN.md#14-развёртывание-v1
 [ps]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md
+[ps-1.2]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md#12-очищенный-прогон-в-api-457
 [ps-10]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md#10-якорь-находки-d6
 [ps-11]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/docs/PIPELINE_SPEC.md#11-вердикт-и-бейджи-d3
 [openapi]: https://github.com/larchanka-training/dmc-268-api-t6/blob/main/contracts/openapi.yaml

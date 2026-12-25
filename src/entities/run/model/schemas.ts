@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { VcsProviderSchema } from '../../../shared/model/provider'
+import { RulesDiagnosticSchema } from '../../../shared/model/rulesDiagnostic'
 
 // File import, not the review barrel: api `tests/generate_ui_zod_contracts.mjs`
 // loads this module in Node ESM, which does not resolve directory imports.
@@ -76,6 +77,8 @@ export const RunSessionSchema = z
     pullRequest: PullRequestRefSchema,
     actionCount: z.int().nonnegative(),
     errorCode: z.string().nullable(),
+    // api#204: structured policy failure diagnostic; optional so older APIs without it still parse.
+    policyDiagnostic: RulesDiagnosticSchema.nullable().optional(),
     // api#310: `usage` is an object, never null; `triggeredBy` is a login or null, never an object.
     usage: RunUsageSchema,
     triggeredBy: z.string().nullable(),
@@ -179,12 +182,17 @@ export const RunBudgetSchema = z.object({
 })
 export type RunBudget = z.infer<typeof RunBudgetSchema>
 
-/** RunSession plus review fields; all five are required, as in the contract. */
+/**
+ * RunSession plus review fields; all five are required, as in the contract. `dataPurged`
+ * (api#457: the retention job cleared the run's diff text) is required in the contract too, but
+ * defaults to `false` so an answer from an older api without it still parses.
+ */
 export const RunDetailSchema = RunSessionSchema.extend({
   findings: z.array(FindingViewSchema),
   summary: ReviewSummarySchema.nullable(),
   verdict: VerdictSchema.nullable(),
   severityCounts: SeverityCountsSchema,
   budget: RunBudgetSchema.nullable(),
+  dataPurged: z.boolean().default(false),
 })
 export type RunDetail = z.infer<typeof RunDetailSchema>

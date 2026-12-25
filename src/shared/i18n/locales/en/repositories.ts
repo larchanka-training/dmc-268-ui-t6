@@ -16,6 +16,7 @@ export const repositories = {
   installUnavailable: 'Installation is unavailable: VITE_GITHUB_APP_SLUG is not set',
   empty:
     'No repositories are connected yet. For GitHub, install the GitHub App or add repositories to an existing installation, then click "Refresh access". For Bitbucket Cloud, use the panel below.',
+  searchLabel: 'Search',
   searchPlaceholder: 'Search by name...',
   filter: {
     label: 'Repository filter',

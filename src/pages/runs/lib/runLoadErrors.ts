@@ -5,9 +5,6 @@ import { i18n } from '../../../shared/i18n'
 
 export function runDetailLoadMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 404) {
-      return i18n.t('runs.errors.runNotFound')
-    }
     return i18n.t('runs.errors.runLoadFailed')
   }
   if (error instanceof ZodError) {
