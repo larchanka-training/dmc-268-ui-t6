@@ -124,6 +124,14 @@ describe('validateSkipTitleKeywordsText', () => {
       'Фраза в строке 3 дублирует предыдущую (без учёта регистра)',
     )
   })
+
+  it('checks the trimmed keyword and counts code points, as the API does', () => {
+    expect(validateSkipTitleKeywordsText('\tWIP:\ufeff')).toBeNull()
+    expect(validateSkipTitleKeywordsText('😀'.repeat(100))).toBeNull()
+    expect(validateSkipTitleKeywordsText('😀'.repeat(101))).toBe(
+      'Фраза в строке 1 длиннее 100 символов',
+    )
+  })
 })
 
 describe('parseBranchFilter', () => {
