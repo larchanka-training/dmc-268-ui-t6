@@ -206,7 +206,7 @@ Check these in order:
 | --- | --- |
 | `rule_not_matched` | The target branch does not match the branch filter. |
 | `title_keyword_matched` | The pull request title matched a skip keyword configured for the repository. |
-| `all_changes_ignored` | Every changed file is ignored, build output or binary. |
+| `all_changes_ignored` | Every changed file is ignored, a lock file, build output, confirmed as binary or, on GitHub, confirmed as an empty new file, see [What is not reviewed](/how-it-works#what-is-not-reviewed). |
 | `no_changes` | The pull request has no changed files. |
 | `repo_disabled` | **Automatic review** was switched off before the run started. No check is posted. |
 | `budget_paused` | The daily budget is used up, reviews are paused. |

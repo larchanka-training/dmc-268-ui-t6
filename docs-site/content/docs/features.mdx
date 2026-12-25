@@ -110,7 +110,7 @@ reviews only pull requests with the label.
 | --- | --- |
 | **CI waiting** | When to start: Auto, Always or Never, see [CI waiting](/how-it-works#details). |
 | **Comment limit** | How many findings are posted inline, from 1 to 10. |
-| **Verdict** | Post blocking reviews as a comment (`Comment`), as `Request changes`, or pick `Approve` to approve complete-coverage `clean` reviews, comment on `attention` or incomplete coverage, and request changes on `blocking`. |
+| **Verdict** | Post blocking reviews as a comment (`Comment`), as `Request changes`, or pick `Approve` to approve complete-coverage `clean` reviews, request changes on `blocking` (including incomplete coverage with `critical`/`high` findings), and comment on `attention` or other incomplete-coverage reviews. Verdict is evaluated after the severity threshold, and a later `Comment` does not dismiss an earlier `Approve`. |
 
 <ReviewOptionsSnippet />
 
