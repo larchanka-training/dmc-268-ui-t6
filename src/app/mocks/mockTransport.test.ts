@@ -1246,6 +1246,43 @@ describe('initMockTransport', () => {
       expect(updated.branchFilter).toEqual([])
     })
 
+    it('saves trimmed skipTitleKeywords preserving internal spaces and copies the array', async () => {
+      const updated = await apiClient<Repository>(endpoints.repos.update(repo.id), {
+        body: { skipTitleKeywords: ['  WIP:  ', '[skip review]'] },
+      })
+
+      expect(updated.skipTitleKeywords).toEqual(['WIP:', '[skip review]'])
+      updated.skipTitleKeywords.push('mutated')
+      const one = await apiClient<Repository>(endpoints.repos.detail(repo.id))
+      expect(one.skipTitleKeywords).toEqual(['WIP:', '[skip review]'])
+    })
+
+    it('rejects invalid skipTitleKeywords with a single 422 location', async () => {
+      const cases = [
+        ['WIP:', 'wip:'],
+        ['has `backtick`'],
+        ['bad\u200bchar'],
+        ['bad\tchar'],
+        ['bad\u2028char'],
+        ['bad\ud800char'],
+        ['   '],
+        ['a'.repeat(101)],
+        Array.from({ length: 21 }, (_, i) => `kw-${String(i)}`),
+      ]
+      for (const skipTitleKeywords of cases) {
+        await expect(
+          apiClient<Repository>(endpoints.repos.update(repo.id), {
+            body: { skipTitleKeywords },
+          }),
+        ).rejects.toMatchObject({
+          status: 422,
+          data: {
+            detail: [{ loc: ['body', 'skipTitleKeywords'] }],
+          },
+        })
+      }
+    })
+
     it('never writes the read-only installationAvailable', async () => {
       const [, , unreachable] = mockRepositories
       if (unreachable?.installationAvailable !== false) {

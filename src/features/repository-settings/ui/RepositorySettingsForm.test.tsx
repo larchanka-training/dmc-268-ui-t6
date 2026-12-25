@@ -23,6 +23,7 @@ const REPOSITORY: Repository = {
   maxComments: 10,
   reviewEvent: 'COMMENT',
   branchFilter: [],
+  skipTitleKeywords: [],
   severityThreshold: 'all',
   installationAvailable: true,
   ragEnabled: false,
@@ -227,5 +228,44 @@ describe('RepositorySettingsForm: provider settings', () => {
         reviewEvent: 'REQUEST_CHANGES',
       })
     })
+  })
+})
+
+describe('RepositorySettingsForm: skipTitleKeywords', () => {
+  const KEYWORDS_LABEL = 'Пропуск по словам в заголовке'
+
+  it('saves trimmed keywords preserving internal spaces and maps 422 errors under the field', async () => {
+    const onSave = vi.fn<OnSave>().mockRejectedValueOnce(
+      new ApiError(422, 'Unprocessable Entity', {
+        detail: [{ loc: ['body', 'skipTitleKeywords'], msg: 'bad keyword', type: 'value_error' }],
+      }),
+    )
+    render(
+      <RepositorySettingsForm
+        describeError={() => 'error'}
+        onSave={onSave}
+        repository={REPOSITORY}
+      />,
+    )
+
+    const field = screen.getByLabelText<HTMLTextAreaElement>(KEYWORDS_LABEL)
+    fireEvent.change(field, { target: { value: '  WIP:  \n[skip review]' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith({ skipTitleKeywords: ['WIP:', '[skip review]'] })
+    })
+    expect(await screen.findByText('Сервер не принял значение')).toBeTruthy()
+    expect(screen.queryByText('bad keyword')).toBeNull()
+
+    fireEvent.change(field, { target: { value: 'WIP:\n[skip review]\nwip:' } })
+    await waitFor(() => {
+      expect(screen.queryByText('Сервер не принял значение')).toBeNull()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(
+      await screen.findByText('Фраза в строке 3 дублирует предыдущую (без учёта регистра)'),
+    ).toBeTruthy()
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 })

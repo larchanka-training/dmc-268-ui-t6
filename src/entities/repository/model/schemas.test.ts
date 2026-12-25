@@ -130,6 +130,7 @@ describe('RepositorySchema', () => {
     maxComments: 10,
     reviewEvent: 'COMMENT' as const,
     branchFilter: [] as string[],
+    skipTitleKeywords: [] as string[],
     severityThreshold: 'all' as const,
     installationAvailable: true,
     ragEnabled: false,
@@ -195,6 +196,7 @@ describe('RepositorySchema', () => {
 
   it.each([
     'branchFilter',
+    'skipTitleKeywords',
     'severityThreshold',
     'installationAvailable',
     'ragEnabled',
@@ -258,6 +260,29 @@ describe('RepositorySchema', () => {
     expect(
       RepositorySchema.safeParse({ ...validRepo, branchFilter: ['a'.repeat(256)] }).success,
     ).toBe(false)
+  })
+
+  it('accepts up to 20 skip title keywords of 1..100 characters and rejects invalid bounds', () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => `kw-${String(i)}`)
+    expect(RepositorySchema.safeParse({ ...validRepo, skipTitleKeywords: twenty }).success).toBe(
+      true,
+    )
+    expect(
+      RepositorySchema.safeParse({ ...validRepo, skipTitleKeywords: [...twenty, 'kw-20'] }).success,
+    ).toBe(false)
+    expect(RepositorySchema.safeParse({ ...validRepo, skipTitleKeywords: [''] }).success).toBe(
+      false,
+    )
+    expect(
+      RepositorySchema.safeParse({ ...validRepo, skipTitleKeywords: ['a'.repeat(100)] }).success,
+    ).toBe(true)
+    expect(
+      RepositorySchema.safeParse({ ...validRepo, skipTitleKeywords: ['a'.repeat(101)] }).success,
+    ).toBe(false)
+    expect(
+      RepositorySchema.parse({ ...validRepo, skipTitleKeywords: ['WIP:', '[skip review]'] })
+        .skipTitleKeywords,
+    ).toEqual(['WIP:', '[skip review]'])
   })
 
   it('rejects a severityThreshold outside the enum', () => {
@@ -336,6 +361,21 @@ describe('UpdateRepositorySchema', () => {
   it('accepts an empty branchFilter to clear the filter', () => {
     const parsed = UpdateRepositorySchema.parse({ branchFilter: [] })
     expect(parsed.branchFilter).toEqual([])
+  })
+
+  it('accepts skipTitleKeywords alone, including empty list, and enforces bounds', () => {
+    expect(UpdateRepositorySchema.parse({ skipTitleKeywords: ['WIP:', '[skip review]'] })).toEqual({
+      skipTitleKeywords: ['WIP:', '[skip review]'],
+    })
+    expect(UpdateRepositorySchema.parse({ skipTitleKeywords: [] })).toEqual({
+      skipTitleKeywords: [],
+    })
+    const twentyOne = Array.from({ length: 21 }, (_, i) => `kw-${String(i)}`)
+    expect(UpdateRepositorySchema.safeParse({ skipTitleKeywords: twentyOne }).success).toBe(false)
+    expect(UpdateRepositorySchema.safeParse({ skipTitleKeywords: [''] }).success).toBe(false)
+    expect(UpdateRepositorySchema.safeParse({ skipTitleKeywords: ['a'.repeat(101)] }).success).toBe(
+      false,
+    )
   })
 
   it('accepts severityThreshold alone', () => {

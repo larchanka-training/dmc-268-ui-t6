@@ -25,6 +25,7 @@ const REPO: Repository = {
   maxComments: 10,
   reviewEvent: 'COMMENT',
   branchFilter: [],
+  skipTitleKeywords: [],
   severityThreshold: 'all',
   installationAvailable: true,
   ragEnabled: false,

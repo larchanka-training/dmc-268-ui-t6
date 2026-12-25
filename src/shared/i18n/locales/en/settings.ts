@@ -131,6 +131,9 @@ export const settings = {
     branchFilter: 'Branch filter',
     branchFilterExtra:
       'Masks of the pull request target branch, one per line (for example, main or release/*). Empty means all branches.',
+    skipTitleKeywords: 'Skip by title keywords',
+    skipTitleKeywordsExtra:
+      'Skip auto-review when the PR title contains one of these phrases (one per line, case-insensitive, for example WIP: or [skip review]). A phrase matches anywhere in the title, so WIP without the colon also matches "swipe". Only automatic runs are skipped, Restart still reviews; on GitHub the ai-review label overrides this rule.',
     severityThreshold: 'Severity threshold',
     severityThresholdExtra: 'Publish findings at or above the chosen level.',
     save: 'Save',
@@ -161,6 +164,13 @@ export const settings = {
     start: 'cannot start with "/" or "-"',
     end: 'cannot end with "/", "." or ".lock"',
     at: '"@" cannot be a mask',
+  },
+  skipTitleKeywords: {
+    tooMany: 'No more than 20 keywords',
+    tooLong: 'The keyword on line {{line}} is longer than 100 characters',
+    controlChars: 'The keyword on line {{line}} cannot contain control or format characters',
+    backtick: 'The keyword on line {{line}} cannot contain a backtick (`)',
+    duplicate: 'The keyword on line {{line}} duplicates an earlier line (case-insensitive)',
   },
   workspace: {
     title: 'Workspace settings',

@@ -28,6 +28,7 @@ const UI_REPO: Repository = {
   maxComments: 10,
   reviewEvent: 'COMMENT',
   branchFilter: [],
+  skipTitleKeywords: [],
   severityThreshold: 'all',
   installationAvailable: true,
   ragEnabled: false,
@@ -46,6 +47,7 @@ const API_REPO: Repository = {
   maxComments: 4,
   reviewEvent: 'REQUEST_CHANGES',
   branchFilter: [],
+  skipTitleKeywords: [],
   severityThreshold: 'all',
   installationAvailable: true,
   ragEnabled: false,
@@ -2050,6 +2052,27 @@ describe('RepositorySettingsPage: branch filter and severity threshold', () => {
       expect(screen.queryByText('Сервер не принял значение')).toBeNull()
     })
     expect(branchFilterField().value).toBe('main\nrelease/*')
+  })
+
+  it('shows, saves and validates skipTitleKeywords on the page', async () => {
+    const repoWithKeywords: Repository = {
+      ...FULL_REPO,
+      skipTitleKeywords: ['WIP:', '[skip review]'],
+    }
+    const backend = stubBackend([repoWithKeywords])
+    renderPage(settingsPath(UI_REPO.id))
+    const field = await screen.findByLabelText<HTMLTextAreaElement>('Пропуск по словам в заголовке')
+    expect(field.value).toBe('WIP:\n[skip review]')
+    expect(screen.getByText(/WIP без двоеточия сработает и на «swipe»/)).toBeTruthy()
+    expect(screen.getByText(/на GitHub метка ai-review перекрывает это правило/)).toBeTruthy()
+
+    fireEvent.change(field, { target: { value: '  WIP:  \n[do not review]' } })
+    fireEvent.click(saveButton())
+    await waitFor(() => {
+      expect(backend.patches).toEqual([
+        { id: UI_REPO.id, body: { skipTitleKeywords: ['WIP:', '[do not review]'] } },
+      ])
+    })
   })
 
   it('takes the alert above the form away on «Отменить изменения»', async () => {

@@ -58,6 +58,7 @@ const REPO = {
   maxComments: 5,
   reviewEvent: 'COMMENT' as const,
   branchFilter: [],
+  skipTitleKeywords: [],
   severityThreshold: 'all' as const,
   installationAvailable: true,
   ragEnabled: false,
