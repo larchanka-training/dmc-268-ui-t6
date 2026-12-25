@@ -10,6 +10,7 @@ import {
   Button,
   Empty,
   Flex,
+  Form,
   Input,
   Spin,
   Switch,
@@ -17,7 +18,7 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { useMemo, useState, type FC, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useId, useMemo, useState, type FC, type MouseEvent, type ReactNode, type Ref } from 'react'
 
 import type {
   Repository,
@@ -150,6 +151,7 @@ export const RepositoryList: FC<RepositoryListProps> = ({
     refreshing,
   )
   const { t } = useTranslation()
+  const searchId = useId()
   const [search, setSearch] = useState('')
   const [filterActive, setFilterActive] = useState<'all' | 'active'>('all')
   const fullTable = useViewportAtLeast(FULL_TABLE_MIN_WIDTH)
@@ -426,16 +428,22 @@ export const RepositoryList: FC<RepositoryListProps> = ({
       ) : (
         <>
           <Flex align="center" gap="middle" justify="space-between" wrap="wrap">
-            <Input
-              allowClear
-              className={styles.searchInput}
-              onChange={(e) => {
-                setSearch(e.target.value)
-              }}
-              placeholder={t('repositories.searchPlaceholder')}
-              prefix={<SearchOutlined />}
-              value={search}
-            />
+            <Form className={styles.searchForm} layout="inline">
+              <Form.Item htmlFor={searchId} label={t('repositories.searchLabel')}>
+                <Input
+                  allowClear
+                  aria-label={t('repositories.searchLabel')}
+                  className={styles.searchInput}
+                  id={searchId}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                  }}
+                  placeholder={t('repositories.searchPlaceholder')}
+                  prefix={<SearchOutlined />}
+                  value={search}
+                />
+              </Form.Item>
+            </Form>
 
             <Segmented<'all' | 'active'>
               aria-label={t('repositories.filter.label')}

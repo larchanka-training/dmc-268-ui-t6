@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { App } from 'antd'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { setMockTransport } from '../../../shared/api/client'
+import { ApiError, setMockTransport } from '../../../shared/api/client'
+import { BITBUCKET_CONNECTIONS_QUERY_KEY } from '../api'
 import { BitbucketConnectionsPanel } from './BitbucketConnectionsPanel'
 
 const FIRST = '11111111-1111-4111-8111-111111111111'
@@ -43,8 +44,7 @@ afterEach(() => {
   setMockTransport(null)
 })
 
-function renderPanel() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function renderPanel(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <QueryClientProvider client={client}>
       <App>
@@ -57,6 +57,7 @@ function renderPanel() {
       </App>
     </QueryClientProvider>,
   )
+  return client
 }
 
 function selectWorkspace(name: string) {
@@ -368,5 +369,146 @@ describe('Bitbucket connection pages', () => {
       `/workspaces/${FIRST}/bitbucket/connections?cursor=next`,
       `/workspaces/${SECOND}/bitbucket/connections`,
     ])
+  })
+
+  it('renders next-page cursor error right before Show more after existing rows', async () => {
+    setMockTransport((endpoint) => {
+      if (endpoint.path.includes('?cursor=')) {
+        throw new ApiError(409, 'Conflict', { detail: 'cursor_expired' })
+      }
+      return { connections: [firstConnection, secondConnection], nextCursor: 'next' }
+    })
+    renderPanel()
+    selectWorkspace('First team')
+
+    const pager = await screen.findByRole('button', { name: 'Показать ещё подключения' })
+    fireEvent.click(pager)
+
+    const alertText = await screen.findByText(
+      'Срок действия курсора страницы истёк. Обновите страницу и повторите попытку.',
+    )
+    const lastRow = screen.getByText('private-space/second-repo')
+    expect(
+      lastRow.compareDocumentPosition(alertText) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(alertText.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('disables Show more while another action is busy and enables it afterward', async () => {
+    let finishRotate: ((value: unknown) => void) | undefined
+    setMockTransport((endpoint) => {
+      if (endpoint.path.includes('/webhook-secret')) {
+        return new Promise((resolve) => {
+          finishRotate = resolve
+        })
+      }
+      return { connections: [firstConnection], nextCursor: 'next' }
+    })
+    renderPanel()
+    selectWorkspace('First team')
+
+    const pager = await screen.findByRole('button', { name: 'Показать ещё подключения' })
+    expect(pager.hasAttribute('disabled')).toBe(false)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Новый webhook secret для private-space/first-repo' }),
+    )
+    await waitFor(() => {
+      expect(pager.hasAttribute('disabled')).toBe(true)
+      expect(finishRotate).toBeDefined()
+    })
+
+    await act(async () => {
+      finishRotate?.({
+        repositoryId: FIRST_REPO,
+        credentialGeneration: 1,
+        webhookUrl: firstConnection.webhookUrl,
+        webhookSecret: 'new-secret',
+        events: ['pullrequest:created'],
+      })
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(pager.hasAttribute('disabled')).toBe(false)
+    })
+  })
+
+  it('disables Show more during a background refetch and enables it afterward', async () => {
+    let listCalls = 0
+    let finishRefetch: ((value: unknown) => void) | undefined
+    setMockTransport(() => {
+      listCalls += 1
+      if (listCalls === 1) {
+        return { connections: [firstConnection], nextCursor: 'next' }
+      }
+      return new Promise((resolve) => {
+        finishRefetch = resolve
+      })
+    })
+    const client = renderPanel()
+    selectWorkspace('First team')
+
+    const pager = await screen.findByRole('button', { name: 'Показать ещё подключения' })
+    expect(pager.hasAttribute('disabled')).toBe(false)
+
+    act(() => {
+      void client.invalidateQueries({ queryKey: BITBUCKET_CONNECTIONS_QUERY_KEY })
+    })
+    await waitFor(() => {
+      expect(pager.hasAttribute('disabled')).toBe(true)
+      expect(finishRefetch).toBeDefined()
+    })
+
+    await act(async () => {
+      finishRefetch?.({ connections: [firstConnection], nextCursor: 'next' })
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(pager.hasAttribute('disabled')).toBe(false)
+    })
+  })
+
+  it('focuses the token input when opening the editor, preserves value for same installation, and clears for another', async () => {
+    const OTHER_INSTALLATION = '77777777-7777-4777-8777-777777777777'
+    const thirdDifferentInstallation = {
+      ...thirdConnection,
+      id: OTHER_INSTALLATION,
+      workspaceSlug: 'other-space',
+      webhookUrl: `https://api.example.test/webhooks/bitbucket/${OTHER_INSTALLATION}/${THIRD_REPO}`,
+    }
+    setMockTransport(() => ({
+      connections: [firstConnection, secondConnection, thirdDifferentInstallation],
+      nextCursor: null,
+    }))
+    renderPanel()
+    selectWorkspace('First team')
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Обновить API token для private-space/first-repo',
+      }),
+    )
+    const tokenInput = screen.getByLabelText<HTMLInputElement>('Новый API token')
+    expect(document.activeElement).toBe(tokenInput)
+
+    fireEvent.change(tokenInput, { target: { value: 'keep-this-token' } })
+    expect(tokenInput.value).toBe('keep-this-token')
+
+    // Another repository under the same installation keeps the typed token and moves focus back.
+    tokenInput.blur()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Обновить API token для private-space/second-repo' }),
+    )
+    expect(tokenInput.value).toBe('keep-this-token')
+    expect(document.activeElement).toBe(tokenInput)
+
+    // Another installation clears the field and moves focus to the token input.
+    tokenInput.blur()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Обновить API token для other-space/third-repo' }),
+    )
+    expect(tokenInput.value).toBe('')
+    expect(document.activeElement).toBe(tokenInput)
   })
 })

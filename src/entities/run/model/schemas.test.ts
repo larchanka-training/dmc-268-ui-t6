@@ -193,6 +193,31 @@ describe('RunSessionSchema', () => {
     expect(RunSessionSchema.safeParse(runSession).success).toBe(true)
   })
 
+  it('accepts policyDiagnostic omitted, null, or a RulesDiagnostic payload', () => {
+    expect(RunSessionSchema.parse(runSession).policyDiagnostic).toBeUndefined()
+    expect(RunSessionSchema.parse({ ...runSession, policyDiagnostic: null }).policyDiagnostic).toBe(
+      null,
+    )
+    const diagnostic = {
+      code: 'policy_ignore_pattern_invalid',
+      message: 'The review-ignore block has a mask that is not allowed.',
+      line: 3,
+      column: 1,
+      retryable: false,
+      patternIndex: 0,
+      excerpt: 'bad[mask',
+    }
+    expect(
+      RunSessionSchema.parse({
+        ...runSession,
+        status: 'failed',
+        finishedAt: ISO,
+        errorCode: 'policy_ignore_pattern_invalid',
+        policyDiagnostic: diagnostic,
+      }).policyDiagnostic,
+    ).toEqual(diagnostic)
+  })
+
   it('rejects an unknown status (not part of the 7-value enum)', () => {
     expect(RunSessionSchema.safeParse({ ...runSession, status: 'unknown' }).success).toBe(false)
   })

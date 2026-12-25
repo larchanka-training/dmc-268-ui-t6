@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { VcsProviderSchema } from '../../../shared/model/provider'
+import { RulesDiagnosticSchema, type RulesDiagnostic } from '../../../shared/model/rulesDiagnostic'
 
 // deep (SandboxEngine) is phase 3: the api accepts only fast until then (api#52).
 export const RepositoryEngineSchema = z.enum(['fast'])
@@ -87,24 +88,8 @@ export const UpdateRepositorySchema = z
 export type UpdateRepositoryInput = z.infer<typeof UpdateRepositorySchema>
 
 // Status of `.review/rules.md` of a repository: `GET /api/repos/{id}/rules-status` (api#150, api
-// PR #202). A diagnostic is RULES_FORMAT_SPEC §9 in camelCase; `message` is the server's text.
-export const RulesDiagnosticSchema = z.object({
-  code: z.string().min(1),
-  message: z.string(),
-  // 1-based position in the file, null when the problem has none.
-  line: z.int().nullable(),
-  column: z.int().nullable(),
-  retryable: z.boolean(),
-  limit: z.int().optional(),
-  actual: z.int().optional(),
-  // True when the server stopped reading the file, so the real value is more than `actual`;
-  // absent when `actual` is exact.
-  actualIsLowerBound: z.boolean().optional(),
-  patternIndex: z.int().optional(),
-  // The offending mask, shortened by the server; omitted when the error has none.
-  excerpt: z.string().optional(),
-})
-export type RulesDiagnostic = z.infer<typeof RulesDiagnosticSchema>
+// PR #202).
+export { RulesDiagnosticSchema, type RulesDiagnostic }
 
 const GitShaSchema = z.string().regex(/^[0-9a-f]{40}$/)
 

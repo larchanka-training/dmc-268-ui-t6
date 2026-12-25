@@ -117,9 +117,10 @@ pnpm test          # vitest run
 ## Lint & format
 
 ```bash
-pnpm lint          # eslint + stylelint
+pnpm lint          # eslint + stylelint + knip
 pnpm lint:es       # только eslint
 pnpm lint:css      # только stylelint
+pnpm lint:dead     # только knip, мёртвый код (docs/CICD.md §11)
 pnpm format        # prettier --write
 pnpm format:check  # prettier --check
 ```
