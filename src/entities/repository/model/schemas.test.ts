@@ -7,6 +7,7 @@ import {
   RagIndexStatusSchema,
   RepositoryIdSchema,
   RepositorySchema,
+  ReviewEventSchema,
   SeverityThresholdSchema,
   UpdateRepositorySchema,
 } from './schemas'
@@ -19,6 +20,14 @@ const readyRagIndex = {
   symbolCount: 3187,
   lastErrorCode: null,
 }
+
+describe('ReviewEventSchema', () => {
+  it('accepts COMMENT, REQUEST_CHANGES and APPROVE', () => {
+    expect(ReviewEventSchema.options).toEqual(['COMMENT', 'REQUEST_CHANGES', 'APPROVE'])
+    expect(ReviewEventSchema.safeParse('APPROVE').success).toBe(true)
+    expect(ReviewEventSchema.safeParse('DISMISS').success).toBe(false)
+  })
+})
 
 describe('SeverityThresholdSchema', () => {
   it('accepts all, warning and critical', () => {
@@ -161,6 +170,14 @@ describe('RepositorySchema', () => {
     expect(parsed.defaultEngine).toBe('fast')
     expect(parsed.waitForCi).toBe('always')
     expect(parsed.reviewEvent).toBe('REQUEST_CHANGES')
+  })
+
+  it('accepts the APPROVE reviewEvent', () => {
+    const parsed = RepositorySchema.parse({
+      ...validRepo,
+      reviewEvent: 'APPROVE',
+    })
+    expect(parsed.reviewEvent).toBe('APPROVE')
   })
 
   it('rejects the deep engine until phase 3', () => {
@@ -381,6 +398,11 @@ describe('UpdateRepositorySchema', () => {
   it('accepts severityThreshold alone', () => {
     const parsed = UpdateRepositorySchema.parse({ severityThreshold: 'warning' })
     expect(parsed.severityThreshold).toBe('warning')
+  })
+
+  it('accepts APPROVE reviewEvent alone', () => {
+    const parsed = UpdateRepositorySchema.parse({ reviewEvent: 'APPROVE' })
+    expect(parsed.reviewEvent).toBe('APPROVE')
   })
 
   it('rejects 21 branch patterns, an empty pattern and a 256-character pattern', () => {

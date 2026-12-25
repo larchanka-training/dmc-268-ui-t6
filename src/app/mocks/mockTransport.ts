@@ -717,7 +717,7 @@ function handleMockTransport(
         const unsupportedField =
           patch.waitForCi !== undefined && patch.waitForCi !== 'never'
             ? 'waitForCi'
-            : patch.reviewEvent === 'REQUEST_CHANGES'
+            : patch.reviewEvent === 'REQUEST_CHANGES' || patch.reviewEvent === 'APPROVE'
               ? 'reviewEvent'
               : null
         if (unsupportedField) {

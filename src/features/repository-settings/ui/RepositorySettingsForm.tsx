@@ -308,6 +308,7 @@ export const RepositorySettingsForm: FC<RepositorySettingsFormProps> = ({
             options={[
               { value: 'COMMENT', label: t('settings.form.reviewEventComment') },
               { value: 'REQUEST_CHANGES', label: t('settings.form.reviewEventRequestChanges') },
+              { value: 'APPROVE', label: t('settings.form.reviewEventApprove') },
             ]}
           />
         </Form.Item>

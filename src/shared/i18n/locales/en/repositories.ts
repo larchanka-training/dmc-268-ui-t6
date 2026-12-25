@@ -48,6 +48,7 @@ export const repositories = {
   verdict: {
     requestChanges: 'Request changes',
     comment: 'Comment',
+    approve: 'Approve',
   },
   reviewFor: 'Review for {{name}}',
   noAccess: 'No access',
