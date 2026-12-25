@@ -27,6 +27,7 @@ describe('splitServerError', () => {
       { loc: ['body', 'waitForCi'], msg: ENGLISH_MSG, type: 'enum' },
       { loc: ['body', 'reviewEvent'], msg: ENGLISH_MSG, type: 'enum' },
       { loc: ['body', 'branchFilter'], msg: ENGLISH_MSG, type: 'too_long' },
+      { loc: ['body', 'skipTitleKeywords'], msg: ENGLISH_MSG, type: 'value_error' },
     ])
 
     expect(splitServerError(error)).toEqual({
@@ -35,6 +36,7 @@ describe('splitServerError', () => {
         waitForCi: ['settings.form.serverRejectedValue'],
         reviewEvent: ['settings.form.serverRejectedValue'],
         branchFilter: ['settings.form.serverRejectedValue'],
+        skipTitleKeywords: ['settings.form.serverRejectedValue'],
       },
       general: false,
     })

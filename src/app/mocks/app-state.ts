@@ -312,6 +312,7 @@ export const mockRepositories: Repository[] = [
     maxComments: 10,
     reviewEvent: 'COMMENT',
     branchFilter: ['main', 'release/*'],
+    skipTitleKeywords: ['WIP:', '[skip review]'],
     severityThreshold: 'all',
     installationAvailable: true,
     ragEnabled: true,
@@ -336,6 +337,7 @@ export const mockRepositories: Repository[] = [
     maxComments: 8,
     reviewEvent: 'REQUEST_CHANGES',
     branchFilter: [],
+    skipTitleKeywords: [],
     severityThreshold: 'critical',
     installationAvailable: true,
     // The last build hit a limit: no index is published, so the publication fields are empty.
@@ -363,6 +365,7 @@ export const mockRepositories: Repository[] = [
     maxComments: 5,
     reviewEvent: 'COMMENT',
     branchFilter: [],
+    skipTitleKeywords: [],
     severityThreshold: 'warning',
     installationAvailable: false,
     // Stored like `enabled`: the mock transport serves `ragEnabled: false` and a disabled index
@@ -390,6 +393,7 @@ export const mockRepositories: Repository[] = [
     maxComments: 10,
     reviewEvent: 'COMMENT',
     branchFilter: [],
+    skipTitleKeywords: [],
     severityThreshold: 'all',
     installationAvailable: true,
     ragEnabled: false,

@@ -5,10 +5,13 @@ import {
   applySavedValues,
   buildSettingsPatch,
   formatBranchFilter,
+  formatSkipTitleKeywords,
   hasDraftChanges,
   parseBranchFilter,
+  parseSkipTitleKeywords,
   toFormValues,
   validateBranchFilterText,
+  validateSkipTitleKeywordsText,
   visibleLineNumber,
   type SettingsFormValues,
 } from './settingsPatch'
@@ -25,6 +28,7 @@ const REPOSITORY: Repository = {
   maxComments: 10,
   reviewEvent: 'COMMENT',
   branchFilter: ['main', 'release/*'],
+  skipTitleKeywords: ['WIP:', '[skip review]'],
   severityThreshold: 'all',
   installationAvailable: true,
   ragEnabled: false,
@@ -37,6 +41,7 @@ const BASELINE: SettingsFormValues = {
   maxComments: 10,
   reviewEvent: 'COMMENT',
   branchFilter: 'main\nrelease/*',
+  skipTitleKeywords: 'WIP:\n[skip review]',
   severityThreshold: 'all',
 }
 
@@ -47,12 +52,77 @@ describe('toFormValues', () => {
       maxComments: 10,
       reviewEvent: 'COMMENT',
       branchFilter: 'main\nrelease/*',
+      skipTitleKeywords: 'WIP:\n[skip review]',
       severityThreshold: 'all',
     })
   })
 
   it('shows an empty filter as an empty text', () => {
     expect(toFormValues({ ...REPOSITORY, branchFilter: [] }).branchFilter).toBe('')
+  })
+
+  it('shows empty skipTitleKeywords as an empty text', () => {
+    expect(toFormValues({ ...REPOSITORY, skipTitleKeywords: [] }).skipTitleKeywords).toBe('')
+  })
+})
+
+describe('parseSkipTitleKeywords and formatSkipTitleKeywords', () => {
+  it('trims lines, drops blank lines, preserves internal spaces and duplicates', () => {
+    expect(parseSkipTitleKeywords('  WIP: \n\n  [skip review]  \r\nwip:\n   \n')).toEqual([
+      'WIP:',
+      '[skip review]',
+      'wip:',
+    ])
+  })
+
+  it('joins keywords with newlines', () => {
+    expect(formatSkipTitleKeywords(['WIP:', '[skip review]'])).toBe('WIP:\n[skip review]')
+  })
+})
+
+describe('validateSkipTitleKeywordsText', () => {
+  it('allows empty text, spaces, brackets, and Unicode keywords', () => {
+    expect(validateSkipTitleKeywordsText('')).toBeNull()
+    expect(validateSkipTitleKeywordsText('WIP:\n[skip review]\nне ревьюить\n')).toBeNull()
+  })
+
+  it('rejects more than 20 keywords', () => {
+    const text = Array.from({ length: 21 }, (_, i) => `kw-${String(i)}`).join('\n')
+    expect(validateSkipTitleKeywordsText(text)).toBe('Не больше 20 слов или фраз')
+  })
+
+  it('enforces the 100-character limit', () => {
+    expect(validateSkipTitleKeywordsText('a'.repeat(100))).toBeNull()
+    expect(validateSkipTitleKeywordsText('\n' + 'a'.repeat(101))).toBe(
+      'Фраза в строке 2 длиннее 100 символов',
+    )
+  })
+
+  it('rejects control characters, format characters, line separators, and lone surrogates', () => {
+    expect(validateSkipTitleKeywordsText('ok\nfoo\tbar')).toBe(
+      'Фраза в строке 2 не может содержать управляющие символы',
+    )
+    expect(validateSkipTitleKeywordsText('foo\u200bbar')).toBe(
+      'Фраза в строке 1 не может содержать управляющие символы',
+    )
+    expect(validateSkipTitleKeywordsText('foo\u2028bar')).toBe(
+      'Фраза в строке 1 не может содержать управляющие символы',
+    )
+    expect(validateSkipTitleKeywordsText('foo\ud800bar')).toBe(
+      'Фраза в строке 1 не может содержать управляющие символы',
+    )
+  })
+
+  it('rejects backticks', () => {
+    expect(validateSkipTitleKeywordsText('WIP:\n`skip`')).toBe(
+      'Фраза в строке 2 не может содержать обратную кавычку (`)',
+    )
+  })
+
+  it('rejects case-insensitive duplicates with the visible line number', () => {
+    expect(validateSkipTitleKeywordsText('WIP:\n\nwip:')).toBe(
+      'Фраза в строке 3 дублирует предыдущую (без учёта регистра)',
+    )
   })
 })
 
@@ -245,6 +315,32 @@ describe('buildSettingsPatch', () => {
     })
   })
 
+  describe('skip title keywords', () => {
+    it('is not a change while the trimmed list matches', () => {
+      expect(
+        buildSettingsPatch(BASELINE, {
+          ...BASELINE,
+          skipTitleKeywords: '  WIP:\n\n[skip review]  ',
+        }),
+      ).toEqual({})
+    })
+
+    it('sends the trimmed list preserving internal spaces', () => {
+      expect(
+        buildSettingsPatch(BASELINE, {
+          ...BASELINE,
+          skipTitleKeywords: 'WIP:\n  [do not review]  ',
+        }),
+      ).toEqual({ skipTitleKeywords: ['WIP:', '[do not review]'] })
+    })
+
+    it('sends empty text as []', () => {
+      expect(buildSettingsPatch(BASELINE, { ...BASELINE, skipTitleKeywords: '' })).toEqual({
+        skipTitleKeywords: [],
+      })
+    })
+  })
+
   describe('severity threshold', () => {
     it('sends the new wire value', () => {
       expect(buildSettingsPatch(BASELINE, { ...BASELINE, severityThreshold: 'warning' })).toEqual({
@@ -271,6 +367,7 @@ describe('hasDraftChanges', () => {
     expect(hasDraftChanges(BASELINE, { ...BASELINE, maxComments: 3 })).toBe(true)
     expect(hasDraftChanges(BASELINE, { ...BASELINE, reviewEvent: 'REQUEST_CHANGES' })).toBe(true)
     expect(hasDraftChanges(BASELINE, { ...BASELINE, branchFilter: 'main' })).toBe(true)
+    expect(hasDraftChanges(BASELINE, { ...BASELINE, skipTitleKeywords: 'WIP:' })).toBe(true)
     expect(hasDraftChanges(BASELINE, { ...BASELINE, severityThreshold: 'critical' })).toBe(true)
   })
 
@@ -312,6 +409,7 @@ describe('applySavedValues', () => {
     maxComments: 7,
     reviewEvent: 'REQUEST_CHANGES',
     branchFilter: 'main',
+    skipTitleKeywords: 'draft:',
     severityThreshold: 'critical',
   }
 
@@ -320,11 +418,17 @@ describe('applySavedValues', () => {
   })
 
   it('keeps the typed value of a field changed while the request ran', () => {
-    const current = { ...BASELINE, maxComments: 5, branchFilter: 'main\nrelease/*\n' }
+    const current = {
+      ...BASELINE,
+      maxComments: 5,
+      branchFilter: 'main\nrelease/*\n',
+      skipTitleKeywords: 'WIP:\n[do not review]',
+    }
     expect(applySavedValues(BASELINE, current, SAVED)).toEqual({
       ...SAVED,
       maxComments: 5,
       branchFilter: 'main\nrelease/*\n',
+      skipTitleKeywords: 'WIP:\n[do not review]',
     })
   })
 

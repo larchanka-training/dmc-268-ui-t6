@@ -211,6 +211,15 @@ describe('mockRepositories', () => {
     ])
   })
 
+  it('gives the ui repository skip title keywords and the others the empty list', () => {
+    expect(mockRepositories.map((repo) => repo.skipTitleKeywords)).toEqual([
+      ['WIP:', '[skip review]'],
+      [],
+      [],
+      [],
+    ])
+  })
+
   it('stores auto-review on for a repository the GitHub App cannot reach', () => {
     const unreachable = mockRepositories.filter((repo) => !repo.installationAvailable)
 
