@@ -38,7 +38,7 @@ on the run in the dashboard.
 
 | Verdict | When | `AI Review` check |
 | --- | --- | --- |
-| `blocking` | At least one `critical` or `high` finding. | `failure` when the repository's **Verdict** setting is **Request changes**; `neutral` when it is **Comment** (default). |
+| `blocking` | At least one `critical` or `high` finding. | `failure` when the repository's **Verdict** setting is **Request changes** or **Approve**; `neutral` when it is **Comment** (default). |
 | `attention` | Only `medium` or `low` findings. | `success` |
 | `clean` | Every change was reviewed or verified as excluded (see [What is not reviewed](#what-is-not-reviewed)), and the review found nothing above `info`. | `success` |
 
@@ -54,7 +54,7 @@ The `AI Review` check result depends on how the run finishes:
 | Run outcome | `AI Review` check |
 | --- | --- |
 | `succeeded`, verdict `clean` or `attention` | `success` |
-| `succeeded`, verdict `blocking` and review posted as **Request changes** | `failure` |
+| `succeeded`, verdict `blocking` and review posted as **Request changes** (including **Approve** mode) | `failure` |
 | `succeeded`, verdict `blocking` and review posted as **Comment** | `neutral` |
 | `succeeded`, no verdict (summary-only or incomplete review without significant findings) | `neutral` |
 | `failed` (any error, see [A run failed](/faq#a-run-failed)) | `neutral` |
@@ -118,8 +118,13 @@ Each finding has a severity (`critical`, `high`, `medium`, `low`, `info`), a cat
 Before posting, a second model call checks each finding against the code and your rules;
 findings it cannot confirm are not posted. Findings the model is less sure about, findings
 outside changed lines and findings over the comment limit go to the review body. Pure style nits
-are dropped unless serious. With the **Verdict** setting on "Request changes", blocking reviews
-are posted as Request changes.
+are dropped unless serious. With the **Verdict** setting on **Request changes**, blocking reviews
+are posted as `Request changes`. With **Approve**, complete-coverage `clean` reviews are posted as `Approve`, `blocking` reviews
+(including incomplete-coverage reviews with `critical` or `high` findings) as `Request changes`,
+and `attention` or other incomplete-coverage reviews as `Comment`. Because the verdict is computed
+after the **Severity threshold**, a complete-coverage review on `Only Critical` with only `medium`
+issues counts as `clean` and gets `Approve`. A later `Comment` review does not dismiss an earlier
+`Approve`.
 
 </Accordion>
 <Accordion title="What is not reviewed" id="what-is-not-reviewed" value="what-is-not-reviewed">

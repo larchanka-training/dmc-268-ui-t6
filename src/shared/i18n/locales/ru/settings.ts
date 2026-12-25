@@ -123,6 +123,7 @@ export const settings: Translation<typeof en> = {
     reviewEvent: 'Публикация вердикта',
     reviewEventComment: 'Комментарий (при любых замечаниях)',
     reviewEventRequestChanges: 'Запрос изменений (при блокирующих)',
+    reviewEventApprove: 'Одобрение (при чистом ревью)',
     bitbucketReviewExtra:
       'Bitbucket Cloud публикует результат комментариями и статусом коммита; запрос изменений недоступен.',
     bitbucketReviewValue: 'Комментарии и статус коммита',

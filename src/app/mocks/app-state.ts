@@ -391,7 +391,7 @@ export const mockRepositories: Repository[] = [
     defaultEngine: 'fast',
     waitForCi: 'auto',
     maxComments: 10,
-    reviewEvent: 'COMMENT',
+    reviewEvent: 'APPROVE',
     branchFilter: [],
     skipTitleKeywords: [],
     severityThreshold: 'all',

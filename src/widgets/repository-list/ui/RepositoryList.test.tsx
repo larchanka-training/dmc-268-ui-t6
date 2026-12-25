@@ -933,6 +933,43 @@ describe('RepositoryList compact table', () => {
     expect(container.querySelectorAll('[data-variant="dot"]')).toHaveLength(0)
   })
 
+  it('labels APPROVE separately from Comment in Russian and English', async () => {
+    const first = mockRepos[0]
+    if (!first) throw new Error('missing repository fixture')
+    const approveRepo: Repository = {
+      ...first,
+      id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      fullName: 'larchanka-training/dmc-268-docs-t6',
+      url: 'https://github.com/larchanka-training/dmc-268-docs-t6',
+      reviewEvent: 'APPROVE',
+    }
+    render(
+      <RepositoryList
+        settingsHref={settingsHref}
+        onSyncAccess={vi.fn()}
+        repositories={[approveRepo]}
+      />,
+    )
+    const ruCell = screen.getByText('Одобрение')
+    expect(ruCell.closest('td')?.textContent).toBe('Одобрение')
+    expect(ruCell.closest('[data-variant]')).toBeNull()
+    expect(screen.queryByText('Комментарий')).toBeNull()
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+    try {
+      const enCell = screen.getByText('Approve')
+      expect(enCell.closest('td')?.textContent).toBe('Approve')
+      expect(enCell.closest('[data-variant]')).toBeNull()
+      expect(screen.queryByText('Comment')).toBeNull()
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('ru')
+      })
+    }
+  })
+
   it('puts branch, engine, CI wait and limit on a line under the name on a narrow screen', () => {
     stubViewport(EDGE - 1)
     render(list())

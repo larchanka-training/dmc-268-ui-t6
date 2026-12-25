@@ -63,6 +63,7 @@ describe('initMockTransport', () => {
     ['waitForCi', 'auto', 'bitbucket_wait_for_ci_unsupported'],
     ['waitForCi', 'always', 'bitbucket_wait_for_ci_unsupported'],
     ['reviewEvent', 'REQUEST_CHANGES', 'bitbucket_review_event_unsupported'],
+    ['reviewEvent', 'APPROVE', 'bitbucket_review_event_unsupported'],
   ])(
     'rejects unsupported Bitbucket %s=%s without changing stored settings',
     async (field, value, code) => {

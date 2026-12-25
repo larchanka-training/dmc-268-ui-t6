@@ -53,6 +53,7 @@ export const repositories: Translation<typeof en> = {
   verdict: {
     requestChanges: 'Запрос изменений',
     comment: 'Комментарий',
+    approve: 'Одобрение',
   },
   reviewFor: 'Ревью для {{name}}',
   noAccess: 'Нет доступа',
