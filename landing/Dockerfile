@@ -3,6 +3,7 @@
 # Landing image. Build from the repository root (the pnpm workspace lockfile lives there):
 #   docker build -f landing/Dockerfile -t dmc-268-landing:local .
 # The app address is set at container start with APP_URL, not at build time (docker/landing/).
+# The GitHub App slug for the agent setup prompt is embedded at build time.
 
 FROM node:24-alpine AS build
 WORKDIR /app
@@ -16,6 +17,8 @@ RUN pnpm install --frozen-lockfile --filter ./landing
 COPY landing ./landing
 # The only file of src/ the landing imports; it must stay free of imports.
 COPY src/shared/lib/heroGlassShader.ts ./src/shared/lib/heroGlassShader.ts
+ARG VITE_GITHUB_APP_SLUG
+ENV VITE_GITHUB_APP_SLUG=$VITE_GITHUB_APP_SLUG
 RUN pnpm --dir landing run build
 
 # Slim: no curl, no extra nginx modules and their libraries. Nothing in the container uses them
