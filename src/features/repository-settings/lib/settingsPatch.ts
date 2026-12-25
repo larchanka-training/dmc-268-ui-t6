@@ -117,18 +117,20 @@ export function validateSkipTitleKeywordsText(text: string): string | null {
   const entries: { keyword: string; line: number }[] = []
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
     const line = index + 1
-    if (raw === '' || /^ +$/.test(raw)) continue
-    const lineError = skipTitleKeywordLineError(raw, line)
-    if (lineError !== null) return lineError
+    // The PATCH sends the trimmed line (`parseSkipTitleKeywords`), so check what api receives.
     const trimmed = raw.trim()
-    if (trimmed !== '') entries.push({ keyword: trimmed, line })
+    if (trimmed === '') continue
+    const lineError = skipTitleKeywordLineError(trimmed, line)
+    if (lineError !== null) return lineError
+    entries.push({ keyword: trimmed, line })
   }
   if (entries.length > 20) {
     return i18n.t('settings.skipTitleKeywords.tooMany')
   }
   const seen = new Set<string>()
   for (const entry of entries) {
-    if (entry.keyword.length > 100) {
+    // Code points, like `len()` in api: an emoji is one character, not two UTF-16 units.
+    if (Array.from(entry.keyword).length > 100) {
       return i18n.t('settings.skipTitleKeywords.tooLong', { line: entry.line })
     }
     const folded = entry.keyword.toLowerCase()

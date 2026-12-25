@@ -2063,8 +2063,8 @@ describe('RepositorySettingsPage: branch filter and severity threshold', () => {
     renderPage(settingsPath(UI_REPO.id))
     const field = await screen.findByLabelText<HTMLTextAreaElement>('Пропуск по словам в заголовке')
     expect(field.value).toBe('WIP:\n[skip review]')
-    expect(screen.getByText(/swipe/)).toBeTruthy()
-    expect(screen.getByText(/ai-review/)).toBeTruthy()
+    expect(screen.getByText(/WIP без двоеточия сработает и на «swipe»/)).toBeTruthy()
+    expect(screen.getByText(/на GitHub метка ai-review перекрывает это правило/)).toBeTruthy()
 
     fireEvent.change(field, { target: { value: '  WIP:  \n[do not review]' } })
     fireEvent.click(saveButton())

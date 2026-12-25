@@ -133,7 +133,7 @@ export const settings = {
       'Masks of the pull request target branch, one per line (for example, main or release/*). Empty means all branches.',
     skipTitleKeywords: 'Skip by title keywords',
     skipTitleKeywordsExtra:
-      'Skip auto-review when the PR title contains one of these phrases (one per line, case-insensitive, for example WIP: or [skip review]). Only new pushes (swipe) are skipped; the ai-review label overrides this rule.',
+      'Skip auto-review when the PR title contains one of these phrases (one per line, case-insensitive, for example WIP: or [skip review]). A phrase matches anywhere in the title, so WIP without the colon also matches "swipe". Only automatic runs are skipped, Restart still reviews; on GitHub the ai-review label overrides this rule.',
     severityThreshold: 'Severity threshold',
     severityThresholdExtra: 'Publish findings at or above the chosen level.',
     save: 'Save',

@@ -418,11 +418,17 @@ describe('applySavedValues', () => {
   })
 
   it('keeps the typed value of a field changed while the request ran', () => {
-    const current = { ...BASELINE, maxComments: 5, branchFilter: 'main\nrelease/*\n' }
+    const current = {
+      ...BASELINE,
+      maxComments: 5,
+      branchFilter: 'main\nrelease/*\n',
+      skipTitleKeywords: 'WIP:\n[do not review]',
+    }
     expect(applySavedValues(BASELINE, current, SAVED)).toEqual({
       ...SAVED,
       maxComments: 5,
       branchFilter: 'main\nrelease/*\n',
+      skipTitleKeywords: 'WIP:\n[do not review]',
     })
   })
 
