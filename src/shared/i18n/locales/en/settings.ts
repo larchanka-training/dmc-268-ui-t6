@@ -125,7 +125,7 @@ export const settings = {
     reviewEvent: 'Verdict',
     reviewEventComment: 'Comment (on any findings)',
     reviewEventRequestChanges: 'Request changes (when blocking)',
-    reviewEventApprove: 'Approve (when clean, comment on attention, request changes when blocking)',
+    reviewEventApprove: 'Approve (when clean)',
     bitbucketReviewExtra:
       'Bitbucket Cloud publishes the result in comments and a commit status; requesting changes is unavailable.',
     bitbucketReviewValue: 'Comments and commit status',

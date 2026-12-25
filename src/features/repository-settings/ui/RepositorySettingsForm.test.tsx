@@ -35,8 +35,7 @@ const CI_LABEL = 'Ожидание CI'
 const VERDICT_LABEL = 'Публикация вердикта'
 const NEVER_OPTION = 'Никогда (запускать ревью без ожидания CI)'
 const REQUEST_CHANGES_OPTION = 'Запрос изменений (при блокирующих)'
-const APPROVE_OPTION =
-  'Одобрение (Approve при чистом, комментарий при attention, запрос изменений при блокирующих)'
+const APPROVE_OPTION = 'Одобрение (при чистом ревью)'
 
 type OnSave = (patch: UpdateRepositoryInput) => Promise<Repository>
 

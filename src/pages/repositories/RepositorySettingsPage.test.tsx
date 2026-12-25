@@ -569,8 +569,7 @@ describe('RepositorySettingsPage', () => {
   })
 
   it('saves APPROVE reviewEvent and keeps it selected after reload', async () => {
-    const approveOption =
-      'Одобрение (Approve при чистом, комментарий при attention, запрос изменений при блокирующих)'
+    const approveOption = 'Одобрение (при чистом ревью)'
     const backend = stubBackend([UI_REPO])
     const view = renderPage(settingsPath(UI_REPO.id))
     await screen.findByLabelText(LIMIT_LABEL)
