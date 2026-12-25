@@ -202,9 +202,27 @@ describe('mockRepositories', () => {
     ])
   })
 
+  it('covers every reviewEvent across the repositories', () => {
+    expect(mockRepositories.map((repo) => repo.reviewEvent)).toEqual([
+      'COMMENT',
+      'REQUEST_CHANGES',
+      'COMMENT',
+      'APPROVE',
+    ])
+  })
+
   it('gives the ui repository a branch filter and the others the empty one', () => {
     expect(mockRepositories.map((repo) => repo.branchFilter)).toEqual([
       ['main', 'release/*'],
+      [],
+      [],
+      [],
+    ])
+  })
+
+  it('gives the ui repository skip title keywords and the others the empty list', () => {
+    expect(mockRepositories.map((repo) => repo.skipTitleKeywords)).toEqual([
+      ['WIP:', '[skip review]'],
       [],
       [],
       [],

@@ -123,12 +123,16 @@ export const settings: Translation<typeof en> = {
     reviewEvent: 'Публикация вердикта',
     reviewEventComment: 'Комментарий (при любых замечаниях)',
     reviewEventRequestChanges: 'Запрос изменений (при блокирующих)',
+    reviewEventApprove: 'Одобрение (при чистом ревью)',
     bitbucketReviewExtra:
       'Bitbucket Cloud публикует результат комментариями и статусом коммита; запрос изменений недоступен.',
     bitbucketReviewValue: 'Комментарии и статус коммита',
     branchFilter: 'Фильтр веток',
     branchFilterExtra:
       'Маски целевой ветки pull request, по одной в строке (например, main или release/*). Пусто — все ветки.',
+    skipTitleKeywords: 'Пропуск по словам в заголовке',
+    skipTitleKeywordsExtra:
+      'Пропускать авто-ревью, если заголовок PR содержит одну из фраз (по одной в строке, без учёта регистра, например WIP: или [skip review]). Фраза ищется в любом месте заголовка, поэтому WIP без двоеточия сработает и на «swipe». Пропускаются только автоматические запуски, «Перезапустить» ревью всё равно запускает; на GitHub метка ai-review перекрывает это правило.',
     severityThreshold: 'Порог важности замечаний',
     severityThresholdExtra: 'Публиковать замечания не ниже выбранного уровня.',
     save: 'Сохранить',
@@ -159,6 +163,13 @@ export const settings: Translation<typeof en> = {
     start: 'не может начинаться с «/» или «-»',
     end: 'не может заканчиваться на «/», «.» или «.lock»',
     at: '«@» не может быть маской',
+  },
+  skipTitleKeywords: {
+    tooMany: 'Не больше 20 слов или фраз',
+    tooLong: 'Фраза в строке {{line}} длиннее 100 символов',
+    controlChars: 'Фраза в строке {{line}} не может содержать управляющие символы',
+    backtick: 'Фраза в строке {{line}} не может содержать обратную кавычку (`)',
+    duplicate: 'Фраза в строке {{line}} дублирует предыдущую (без учёта регистра)',
   },
   workspace: {
     title: 'Настройки workspace',

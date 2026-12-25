@@ -110,13 +110,14 @@ reviews only pull requests with the label.
 | --- | --- |
 | **CI waiting** | When to start: Auto, Always or Never, see [CI waiting](/how-it-works#details). |
 | **Comment limit** | How many findings are posted inline, from 1 to 10. |
-| **Verdict** | Post blocking reviews as a comment or as Request changes. |
+| **Verdict** | Post blocking reviews as a comment (`Comment`), as `Request changes`, or pick `Approve` to approve complete-coverage `clean` reviews, comment on `attention` or incomplete coverage, and request changes on `blocking`. |
 
 <ReviewOptionsSnippet />
 
 | Setting | What it does |
 | --- | --- |
 | **Branch filter** | Review only pull requests into matching branches, for example `main` or `release/*`. Empty means all. |
+| **Skip by title keywords** | Skip auto-review when the PR title contains one of the configured phrases (one per line, case-insensitive, up to 20 items, for example `WIP:` or `[skip review]`). A phrase matches anywhere in the title, so `WIP` without the colon also matches "swipe". Only automatic runs are skipped: **Restart** still reviews. On GitHub the `ai-review` label overrides it. |
 | **Severity threshold** | `All`, `Warn & Crit` (drops `info`) or `Only Critical` (keeps `critical` and `high`). |
 
 <BranchesSeveritySnippet />

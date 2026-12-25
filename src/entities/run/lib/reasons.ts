@@ -28,6 +28,7 @@ export const REASON_CODES = [
   'pr_closed',
   'repo_disabled',
   'rule_not_matched',
+  'title_keyword_matched',
   'all_changes_ignored',
   'no_changes',
   'budget_paused',

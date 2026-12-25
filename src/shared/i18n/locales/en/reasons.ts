@@ -26,6 +26,7 @@ export const reasons = {
   pr_closed: 'The pull request is closed.',
   repo_disabled: 'Automatic review was switched off before the run started.',
   rule_not_matched: 'The target branch does not match the branch filter.',
+  title_keyword_matched: 'The pull request title matched a skip keyword.',
   all_changes_ignored: 'Every changed file is ignored, build output or binary.',
   no_changes: 'The pull request has no changed files. No review was done.',
   budget_paused: 'The daily budget is used up, reviews are paused.',

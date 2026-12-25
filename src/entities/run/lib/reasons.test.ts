@@ -165,6 +165,7 @@ const API_RUN_CODES = [
   // skips: handle_review_run.py and review_context_stage.py
   'repo_disabled',
   'rule_not_matched',
+  'title_keyword_matched',
   'budget_paused',
   'all_changes_ignored',
   'no_changes',

@@ -20,8 +20,12 @@ export interface SettingsFormValues {
   reviewEvent: ReviewEvent
   /** One mask per line, as typed. */
   branchFilter: string
+  /** One title keyword per line, as typed. */
+  skipTitleKeywords: string
   severityThreshold: SeverityThreshold
 }
+
+const FORBIDDEN_TITLE_KEYWORD_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/u
 
 /** Masks of the textarea: trimmed, blank lines dropped, the first of equal masks kept. */
 export function parseBranchFilter(text: string): string[] {
@@ -30,6 +34,17 @@ export function parseBranchFilter(text: string): string[] {
     .map((line) => line.trim())
     .filter((line) => line !== '')
   return [...new Set(masks)]
+}
+
+/**
+ * Title keywords of the textarea: trimmed, blank lines dropped, duplicates preserved so
+ * validation can report case-insensitive duplicates on the offending line.
+ */
+export function parseSkipTitleKeywords(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
 }
 
 /**
@@ -46,6 +61,10 @@ export function visibleLineNumber(text: string, maskIndex: number): number {
 
 export function formatBranchFilter(masks: readonly string[]): string {
   return masks.join('\n')
+}
+
+export function formatSkipTitleKeywords(keywords: readonly string[]): string {
+  return keywords.join('\n')
 }
 
 /**
@@ -78,12 +97,58 @@ export function validateBranchFilterText(text: string): string | null {
   return null
 }
 
+function skipTitleKeywordLineError(raw: string, line: number): string | null {
+  if (FORBIDDEN_TITLE_KEYWORD_CHARS.test(raw)) {
+    return i18n.t('settings.skipTitleKeywords.controlChars', { line })
+  }
+  if (raw.includes('`')) {
+    return i18n.t('settings.skipTitleKeywords.backtick', { line })
+  }
+  return null
+}
+
+/**
+ * Client validation mirroring `normalize_title_keywords` in api (`title_keywords.py`):
+ * at most 20 keywords, each 1..100 Unicode code points after trimming, no control/format/line
+ * separator chars or lone surrogates, no backticks, and no case-insensitive duplicates.
+ * Internal spaces (such as `[skip review]`) are allowed; `branchMaskError` is never used here.
+ */
+export function validateSkipTitleKeywordsText(text: string): string | null {
+  const entries: { keyword: string; line: number }[] = []
+  for (const [index, raw] of text.split(/\r?\n/).entries()) {
+    const line = index + 1
+    // The PATCH sends the trimmed line (`parseSkipTitleKeywords`), so check what api receives.
+    const trimmed = raw.trim()
+    if (trimmed === '') continue
+    const lineError = skipTitleKeywordLineError(trimmed, line)
+    if (lineError !== null) return lineError
+    entries.push({ keyword: trimmed, line })
+  }
+  if (entries.length > 20) {
+    return i18n.t('settings.skipTitleKeywords.tooMany')
+  }
+  const seen = new Set<string>()
+  for (const entry of entries) {
+    // Code points, like `len()` in api: an emoji is one character, not two UTF-16 units.
+    if (Array.from(entry.keyword).length > 100) {
+      return i18n.t('settings.skipTitleKeywords.tooLong', { line: entry.line })
+    }
+    const folded = entry.keyword.toLowerCase()
+    if (seen.has(folded)) {
+      return i18n.t('settings.skipTitleKeywords.duplicate', { line: entry.line })
+    }
+    seen.add(folded)
+  }
+  return null
+}
+
 export function toFormValues(repository: Repository): SettingsFormValues {
   return {
     waitForCi: repository.waitForCi,
     maxComments: repository.maxComments,
     reviewEvent: repository.reviewEvent,
     branchFilter: formatBranchFilter(repository.branchFilter),
+    skipTitleKeywords: formatSkipTitleKeywords(repository.skipTitleKeywords),
     severityThreshold: repository.severityThreshold,
   }
 }
@@ -111,6 +176,10 @@ export function buildSettingsPatch(
   if (!sameList(parseBranchFilter(baseline.branchFilter), next)) {
     patch.branchFilter = next
   }
+  const nextKeywords = parseSkipTitleKeywords(values.skipTitleKeywords)
+  if (!sameList(parseSkipTitleKeywords(baseline.skipTitleKeywords), nextKeywords)) {
+    patch.skipTitleKeywords = nextKeywords
+  }
   if (values.severityThreshold !== baseline.severityThreshold) {
     patch.severityThreshold = values.severityThreshold
   }
@@ -129,6 +198,7 @@ export function hasDraftChanges(baseline: SettingsFormValues, values: SettingsFo
     values.maxComments !== baseline.maxComments ||
     values.reviewEvent !== baseline.reviewEvent ||
     values.branchFilter !== baseline.branchFilter ||
+    values.skipTitleKeywords !== baseline.skipTitleKeywords ||
     values.severityThreshold !== baseline.severityThreshold
   )
 }
@@ -151,6 +221,10 @@ export function applySavedValues(
       current.reviewEvent === submitted.reviewEvent ? saved.reviewEvent : current.reviewEvent,
     branchFilter:
       current.branchFilter === submitted.branchFilter ? saved.branchFilter : current.branchFilter,
+    skipTitleKeywords:
+      current.skipTitleKeywords === submitted.skipTitleKeywords
+        ? saved.skipTitleKeywords
+        : current.skipTitleKeywords,
     severityThreshold:
       current.severityThreshold === submitted.severityThreshold
         ? saved.severityThreshold

@@ -6,6 +6,7 @@ const FIELD_NAMES = [
   'maxComments',
   'reviewEvent',
   'branchFilter',
+  'skipTitleKeywords',
   'severityThreshold',
 ] as const
 export type SettingsFieldName = (typeof FIELD_NAMES)[number]

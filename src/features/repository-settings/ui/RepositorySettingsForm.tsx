@@ -20,6 +20,7 @@ import {
   hasDraftChanges,
   toFormValues,
   validateBranchFilterText,
+  validateSkipTitleKeywordsText,
   type SettingsFormValues,
 } from '../lib/settingsPatch'
 import styles from './RepositorySettingsForm.module.css'
@@ -307,6 +308,7 @@ export const RepositorySettingsForm: FC<RepositorySettingsFormProps> = ({
             options={[
               { value: 'COMMENT', label: t('settings.form.reviewEventComment') },
               { value: 'REQUEST_CHANGES', label: t('settings.form.reviewEventRequestChanges') },
+              { value: 'APPROVE', label: t('settings.form.reviewEventApprove') },
             ]}
           />
         </Form.Item>
@@ -325,6 +327,23 @@ export const RepositorySettingsForm: FC<RepositorySettingsFormProps> = ({
           },
         ]}
         {...serverErrorProps(serverErrors, 'branchFilter', t)}
+      >
+        <Input.TextArea rows={4} spellCheck={false} />
+      </Form.Item>
+
+      <Form.Item
+        extra={t('settings.form.skipTitleKeywordsExtra')}
+        label={t('settings.form.skipTitleKeywords')}
+        name="skipTitleKeywords"
+        rules={[
+          {
+            validator: (_, value: string | undefined) => {
+              const message = validateSkipTitleKeywordsText(value ?? '')
+              return message === null ? Promise.resolve() : Promise.reject(new Error(message))
+            },
+          },
+        ]}
+        {...serverErrorProps(serverErrors, 'skipTitleKeywords', t)}
       >
         <Input.TextArea rows={4} spellCheck={false} />
       </Form.Item>

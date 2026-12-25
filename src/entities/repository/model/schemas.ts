@@ -10,7 +10,7 @@ export type RepositoryEngine = z.infer<typeof RepositoryEngineSchema>
 export const WaitForCiSchema = z.enum(['auto', 'always', 'never'])
 export type WaitForCi = z.infer<typeof WaitForCiSchema>
 
-export const ReviewEventSchema = z.enum(['COMMENT', 'REQUEST_CHANGES'])
+export const ReviewEventSchema = z.enum(['COMMENT', 'REQUEST_CHANGES', 'APPROVE'])
 export type ReviewEvent = z.infer<typeof ReviewEventSchema>
 
 export const RepositoryIdSchema = z.uuid()
@@ -64,6 +64,7 @@ export const RepositorySchema = z.object({
   maxComments: z.number().int().min(1).max(10),
   reviewEvent: ReviewEventSchema,
   branchFilter: z.array(z.string().min(1).max(255)).max(20),
+  skipTitleKeywords: z.array(z.string().min(1).max(100)).max(20),
   severityThreshold: SeverityThresholdSchema,
   installationAvailable: z.boolean(),
   ragEnabled: z.boolean(),
@@ -79,6 +80,7 @@ export const UpdateRepositorySchema = z
     maxComments: z.number().int().min(1).max(10).optional(),
     reviewEvent: ReviewEventSchema.optional(),
     branchFilter: z.array(z.string().min(1).max(255)).max(20).optional(),
+    skipTitleKeywords: z.array(z.string().min(1).max(100)).max(20).optional(),
     severityThreshold: SeverityThresholdSchema.optional(),
     ragEnabled: z.boolean().optional(),
   })
