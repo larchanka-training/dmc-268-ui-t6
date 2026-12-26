@@ -1,15 +1,9 @@
-import { Alert, Button, Empty, Typography } from 'antd'
+import { Alert, Empty, Typography } from 'antd'
 import type { JSX } from 'react'
 
-import {
-  isFinalSimulationError,
-  SEVERITY_LABEL,
-  SEVERITY_TAG,
-  type RulesSimulation,
-  type SimulationFinding,
-} from '../../../entities/review'
-import { formatPercent, formatUsd, useTranslation } from '../../../shared/i18n'
-import { Spinner, Tag } from '../../../shared/ui'
+import { isFinalSimulationError, type RulesSimulation } from '../../../entities/review'
+import { formatUsd, useTranslation } from '../../../shared/i18n'
+import { Spinner } from '../../../shared/ui'
 import { RulesDiagnosticList } from '../../../widgets/repository-rules'
 import {
   rejectedRulesDiagnostics,
@@ -18,8 +12,8 @@ import {
   simulationStartErrorMessage,
 } from '../lib/simulationErrors'
 import type { SimulationLaunch } from '../lib/simulationLaunch'
+import { FindingItem } from './FindingItem'
 import { FiredRules } from './FiredRules'
-import { RuleSource } from './RuleSource'
 import styles from './SimulationResult.module.css'
 
 export interface SimulationResultProps {
@@ -47,51 +41,6 @@ function Progress(props: { text: string }): JSX.Element {
       <Spinner label={null} size="sm" />
       <span>{props.text}</span>
     </div>
-  )
-}
-
-function FindingItem(props: {
-  finding: SimulationFinding
-  /** The line of the code editor it starts on; undefined when the editor does not show it. */
-  codeLine: number | undefined
-  onShowLine: (line: number) => void
-}): JSX.Element {
-  const { finding, codeLine, onShowLine } = props
-  const { t } = useTranslation()
-  const tag = SEVERITY_TAG[finding.severity]
-  const { line, startLine } = finding
-  const lines =
-    startLine !== null && startLine < line
-      ? t('playground.lines', { start: startLine, end: line })
-      : t('playground.line', { line })
-  return (
-    <li className={styles.finding}>
-      <div className={styles.head}>
-        <Tag tone={tag.tone} variant={tag.variant}>
-          {SEVERITY_LABEL[finding.severity]}
-        </Tag>
-        <Typography.Text strong>{finding.title}</Typography.Text>
-      </div>
-      <Typography.Paragraph className={styles.body}>{finding.body}</Typography.Paragraph>
-      <div className={styles.meta}>
-        {codeLine === undefined ? (
-          <span>{lines}</span>
-        ) : (
-          <Button
-            className={styles.line}
-            onClick={() => {
-              onShowLine(codeLine)
-            }}
-            size="small"
-            type="link"
-          >
-            {lines}
-          </Button>
-        )}
-        <RuleSource ruleName={finding.ruleName} />
-        <span>{t('playground.confidence', { percent: formatPercent(finding.confidence) })}</span>
-      </div>
-    </li>
   )
 }
 
@@ -162,9 +111,11 @@ function FinishedSimulation(
               // A finding has no id: the list is replaced whole, never reordered.
               <FindingItem
                 codeLine={codeLines[index]?.[0]}
+                context={simulation.context ?? null}
                 finding={finding}
                 key={index}
                 onShowLine={onShowLine}
+                rulesMd={launch.input?.rulesMd ?? null}
               />
             ))}
           </ul>

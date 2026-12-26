@@ -4,7 +4,7 @@ import { StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { App } from 'antd'
+import { App, ConfigProvider } from 'antd'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -82,9 +82,12 @@ function renderPage() {
         path: '/playground',
         element: (
           <QueryClientProvider client={client}>
-            <App>
-              <PlaygroundPage />
-            </App>
+            {/* jsdom ends no transition, and a modal moves the focus only after one. */}
+            <ConfigProvider theme={{ token: { motion: false } }}>
+              <App>
+                <PlaygroundPage />
+              </App>
+            </ConfigProvider>
           </QueryClientProvider>
         ),
       },
@@ -705,9 +708,9 @@ describe('PlaygroundPage: simulation', () => {
     const list = await within(resultPanel()).findByRole('list', { name: 'Замечания симуляции' })
     const items = within(list).getAllByRole('listitem')
     expect(items.map((item) => item.textContent)).toEqual([
-      'HighQuery built from user inputThe rules ask for parameterized queries.Строки 2–3.review/rules.mdУверенность 86 %',
-      'MediumError is swallowedThe caller never learns of the failure.Строка 1Проверка по умолчанию E2Уверенность 71 %',
-      'LowName says littleA name that tells what it holds reads better.Строка 4Без правилаУверенность 55 %',
+      'HighQuery built from user inputThe rules ask for parameterized queries.Строки 2–3.review/rules.mdУверенность 86 %Почему ИИ так сказал?',
+      'MediumError is swallowedThe caller never learns of the failure.Строка 1Проверка по умолчанию E2Уверенность 71 %Почему ИИ так сказал?',
+      'LowName says littleA name that tells what it holds reads better.Строка 4Без правилаУверенность 55 %Почему ИИ так сказал?',
     ])
   })
 
@@ -1199,6 +1202,192 @@ describe('PlaygroundPage: the rules that fired', () => {
     await simulated([findingByDefaults, findingByNoRule])
 
     expect(screen.queryByText(MARK)).toBeNull()
+  })
+})
+
+describe('PlaygroundPage: why the AI said this', () => {
+  const WHY = 'Почему ИИ так сказал?'
+  const context = {
+    path: 'src/app.py',
+    language: 'python',
+    tokens: 1412,
+    symbols: ['load_total', 'Order'],
+    imports: ['sqlite3'],
+  }
+
+  async function simulated(findings: object[], extra: object = {}): Promise<void> {
+    simulationBackend({ ...succeeded(findings), ...extra })
+    await readyPage('one\ntwo\nthree\nfour')
+    fireEvent.click(simulateButton())
+    await within(resultPanel()).findByRole('list', { name: 'Замечания симуляции' })
+  }
+
+  /** Opens the card of the finding with this title; the button has the focus, as in a browser. */
+  async function inspect(title = findingByRules.title): Promise<HTMLElement> {
+    const item = within(resultPanel())
+      .getAllByRole('listitem')
+      .find((candidate) => within(candidate).queryByText(title) !== null)
+    if (item === undefined) {
+      throw new Error(`no finding ${title}`)
+    }
+    const button = within(item).getByRole('button', { name: WHY })
+    button.focus()
+    fireEvent.click(button)
+    return screen.findByRole('dialog', { name: WHY })
+  }
+
+  /** The fields of the card with their values, in the order of the screen. */
+  function fields(dialog: HTMLElement): [string, string | undefined][] {
+    const values = within(dialog).getAllByRole('definition')
+    return within(dialog)
+      .getAllByRole('term')
+      .map((term, index) => [term.textContent, values[index]?.textContent])
+  }
+
+  it('shows the cited rules, the confidence, the verdict and the context of the finding', async () => {
+    await simulated(
+      [
+        {
+          ...findingByRules,
+          requirementRefs: [{ startLine: 5, endLine: 6, checkId: null }],
+          verification: 'supported',
+        },
+      ],
+      { context },
+    )
+
+    const dialog = await inspect()
+
+    expect(within(dialog).getByText('Query built from user input')).toBeTruthy()
+    expect(fields(dialog)).toEqual([
+      [
+        'Правило',
+        '.review/rules.mdСтроки 5–6- Базовые компоненты берутся из дизайн-системы.\n- Серверные данные живут в TanStack Query.',
+      ],
+      ['Уверенность', '86\u00a0%'],
+      ['Верификатор', 'Подтверждено'],
+      ['Файл', 'src/app.py'],
+      ['Язык', 'python'],
+      ['Токены', '1\u00a0412'],
+      ['Символы', 'load_totalOrder'],
+      ['Импорты', 'sqlite3'],
+    ])
+  })
+
+  it('has a button for each finding, described by its title, which opens the card of that finding', async () => {
+    await simulated([findingByRules, findingByDefaults, findingByNoRule])
+
+    const buttons = within(resultPanel()).getAllByRole('button', { name: WHY })
+    expect(
+      buttons.map(
+        (button) =>
+          document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent,
+      ),
+    ).toEqual(['Query built from user input', 'Error is swallowed', 'Name says little'])
+
+    const dialog = await inspect('Error is swallowed')
+    expect(within(dialog).getByText('Error is swallowed')).toBeTruthy()
+    expect(fields(dialog)[0]).toEqual(['Правило', 'Проверка по умолчанию E2'])
+  })
+
+  it.each([
+    ['contradicted', 'Опровергнуто'],
+    ['insufficient_context', 'Не хватает контекста'],
+    [null, 'Верификатор не запускался'],
+    [undefined, 'Верификатор не запускался'],
+  ])('shows the verdict %s in words', async (verification, text) => {
+    await simulated([{ ...findingByRules, verification }])
+
+    expect(fields(await inspect())).toContainEqual(['Верификатор', text])
+  })
+
+  it('says that the answer cites no line of the rules file', async () => {
+    await simulated([findingByRules])
+
+    expect(fields(await inspect())[0]).toEqual([
+      'Правило',
+      '.review/rules.mdОтвет не называет строки правил.',
+    ])
+  })
+
+  it('says that a finding rests on no rule', async () => {
+    await simulated([findingByNoRule])
+
+    expect(fields(await inspect('Name says little'))[0]).toEqual(['Правило', 'Без правила'])
+  })
+
+  it('has no field for what the context does not have', async () => {
+    await simulated([findingByRules], {
+      context: { path: 'notes.txt', language: null, tokens: 12, symbols: [], imports: null },
+    })
+
+    expect(fields(await inspect()).slice(3)).toEqual([
+      ['Файл', 'notes.txt'],
+      ['Токены', '12'],
+    ])
+  })
+
+  it('names the file and says there is no summary when the answer has no context', async () => {
+    await simulated([findingByRules])
+
+    const dialog = await inspect()
+
+    expect(fields(dialog).slice(3)).toEqual([['Файл', 'app.py']])
+    expect(within(dialog).getByText('Сервер не прислал сводку контекста.')).toBeTruthy()
+  })
+
+  it('shows the rules as they were sent, whatever the editor holds now', async () => {
+    await simulated([
+      { ...findingByRules, requirementRefs: [{ startLine: 1, endLine: 1, checkId: null }] },
+    ])
+    act(() => {
+      editor(RULES_TEXT).dispatch({ changes: { from: 0, insert: 'edited ' } })
+    })
+
+    expect(fields(await inspect())[0]).toEqual([
+      'Правило',
+      '.review/rules.mdСтрока 1# Правила ревью: dmc-268-ui-t6',
+    ])
+  })
+
+  it('names the lines without their text for a simulation started earlier', async () => {
+    const cited = {
+      ...findingByRules,
+      requirementRefs: [{ startLine: 1, endLine: 1, checkId: null }],
+    }
+    withMockTransportOverlay((endpoint) => {
+      if (endpoint.method === 'POST' && endpoint.path.endsWith('/rules-simulations')) {
+        return Promise.reject(
+          new ApiError(409, 'Conflict', { detail: 'active_simulation_exists', id: SIMULATION_ID }),
+        )
+      }
+      return endpoint.path.startsWith('/rules-simulations/')
+        ? Promise.resolve(succeeded([cited]))
+        : undefined
+    })
+    await readyPage()
+    fireEvent.click(simulateButton())
+    await within(resultPanel()).findByRole('list', { name: 'Замечания симуляции' })
+
+    expect(fields(await inspect())[0]).toEqual([
+      'Правило',
+      '.review/rules.mdСтрока 1Текст этих строк неизвестен.',
+    ])
+  })
+
+  it('closes on Escape and gives the focus back to the button of the finding', async () => {
+    await simulated([findingByRules])
+    const dialog = await inspect()
+    await waitFor(() => {
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    })
+
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape', code: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(document.activeElement).toBe(within(resultPanel()).getByRole('button', { name: WHY }))
   })
 })
 
