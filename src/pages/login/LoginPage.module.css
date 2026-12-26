@@ -1,10 +1,11 @@
 .container {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   min-height: 100vh;
-  padding: 40px 20px;
-  overflow: hidden;
+  padding: 40px 20px 16px;
+  overflow: auto;
   background: var(--rv-bg);
   color: var(--rv-text);
   isolation: isolate;
@@ -20,6 +21,8 @@
   justify-items: center;
   width: 100%;
   max-width: 340px;
+  margin-top: auto;
+  margin-bottom: auto;
   text-align: center;
   animation: form-fade-in var(--rv-motion-fade) var(--rv-ease);
 }
@@ -72,4 +75,25 @@
   .form {
     animation: none;
   }
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  width: 100%;
+  margin-top: auto;
+}
+
+.legal a {
+  color: var(--rv-text);
+  font-size: var(--rv-fs-xs);
+  line-height: 16px;
+}
+
+.legal a:focus-visible {
+  outline: 2px solid var(--rv-link);
+  outline-offset: 2px;
+  border-radius: var(--rv-radius-xs);
 }
