@@ -58,6 +58,26 @@ describe('RulesSimulationSchema', () => {
     expect(RulesSimulationSchema.parse(simulation)).toEqual(simulation)
   })
 
+  it.each(['supported', 'contradicted', 'insufficient_context', null])(
+    'keeps the verdict of the verifier: %s',
+    (verification) => {
+      const simulation = { ...succeeded, findings: [{ ...finding, verification }] }
+      expect(RulesSimulationSchema.parse(simulation)).toEqual(simulation)
+    },
+  )
+
+  it.each([
+    [
+      'in full',
+      { path: 'a.py', language: 'python', tokens: 412, symbols: ['run'], imports: ['os'] },
+    ],
+    ['without what was not extracted', { path: 'a.txt', tokens: 0, language: null, symbols: null }],
+    ['as nothing', null],
+  ])('keeps the context the model got: %s', (_, context) => {
+    const simulation = { ...succeeded, context }
+    expect(RulesSimulationSchema.parse(simulation)).toEqual(simulation)
+  })
+
   it.each([
     ['a succeeded one without findings', { ...succeeded, findings: undefined }],
     ['a confidence above 1', { ...succeeded, findings: [{ ...finding, confidence: 1.2 }] }],
@@ -70,6 +90,8 @@ describe('RulesSimulationSchema', () => {
         findings: [{ ...finding, requirementRefs: [{ startLine: 0, endLine: 1, checkId: null }] }],
       },
     ],
+    ['an unknown verdict', { ...succeeded, findings: [{ ...finding, verification: 'maybe' }] }],
+    ['a context without its file', { ...succeeded, context: { tokens: 1 } }],
     ['a negative cost', { ...succeeded, costUsd: -1 }],
     ['a failed one without an error code', { id: ID, status: 'failed', costUsd: 0 }],
     ['an unknown status', { id: ID, status: 'cancelled' }],
