@@ -1,0 +1,72 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  color: var(--rv-text-2);
+  font-size: var(--rv-fs-xs);
+  font-weight: 500;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 4px 12px;
+}
+
+/* On a phone the name stands above its value, which the text of the rules needs the width for. */
+@media (width < 576px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field dt {
+  color: var(--rv-text-2);
+}
+
+.field dd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+  margin: 0;
+}
+
+.cited {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.note {
+  color: var(--rv-text-2);
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names code {
+  font-family: var(--rv-font-mono);
+  font-size: var(--rv-fs-xs);
+  overflow-wrap: anywhere;
+}

@@ -38,6 +38,9 @@ const RequirementRefSchema = z.object({
   checkId: z.string().nullable(),
 })
 
+const SimulationVerificationSchema = z.enum(['supported', 'contradicted', 'insufficient_context'])
+export type SimulationVerification = z.infer<typeof SimulationVerificationSchema>
+
 /**
  * One finding (api#311, Part 4). Lines are of the pasted code, or of the right side of a diff;
  * `ruleName` is RULES_FORMAT_SPEC §8.2: `.review/rules.md`, `service-defaults:<ID>` or null.
@@ -55,8 +58,26 @@ export const SimulationFindingSchema = z.object({
   ruleName: z.string().nullable(),
   /** Null when the verifier did not run; absent until api#311 Part 5. */
   requirementRefs: z.array(RequirementRefSchema).nullish(),
+  /**
+   * The verdict of the verifier; null and absent as above. Another value fails the answer: read as
+   * null, it would say that the verifier did not run.
+   */
+  verification: SimulationVerificationSchema.nullish(),
 })
 export type SimulationFinding = z.infer<typeof SimulationFindingSchema>
+
+/**
+ * What the model got to review (api#311, Part 5, optional): one for the simulation, as it reviews one
+ * file. Symbols and imports are there when the api could parse the code.
+ */
+const SimulationContextSchema = z.object({
+  path: z.string(),
+  language: z.string().nullish(),
+  tokens: z.int().min(0),
+  symbols: z.array(z.string()).nullish(),
+  imports: z.array(z.string()).nullish(),
+})
+export type SimulationContext = z.infer<typeof SimulationContextSchema>
 
 const CostUsdSchema = z.number().min(0)
 
@@ -71,6 +92,7 @@ const SucceededSimulationSchema = z.object({
   tokensIn: z.int().min(0),
   tokensOut: z.int().min(0),
   costUsd: CostUsdSchema,
+  context: SimulationContextSchema.nullish(),
 })
 
 // `errorCode` is named as on a Run; `costUsd` is what the calls made before the failure cost.

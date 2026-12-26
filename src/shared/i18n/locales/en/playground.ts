@@ -49,6 +49,27 @@ export const playground = {
   defaultCheck: 'Default check {{id}}',
   noRule: 'No rule',
   confidence: 'Confidence {{percent}}',
+  inspector: {
+    title: 'Why did the AI say this?',
+    rule: 'Rule',
+    rulesNotCited: 'The answer names no lines of the rules.',
+    rulesTextUnknown: 'The text of these lines is not known.',
+    confidence: 'Confidence',
+    verifier: 'Verifier',
+    verdicts: {
+      supported: 'Supported',
+      contradicted: 'Contradicted',
+      insufficient_context: 'Not enough context',
+    },
+    notVerified: 'The verifier did not run',
+    contextTitle: 'What the model got',
+    file: 'File',
+    language: 'Language',
+    tokens: 'Tokens',
+    symbols: 'Symbols',
+    imports: 'Imports',
+    noContext: 'The server sent no summary of the context.',
+  },
   errors: {
     budgetPaused:
       'The daily budget of the workspace of this repository is used up: the simulation did not start.',

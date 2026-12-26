@@ -1,8 +1,10 @@
+import { languageFromFilename } from '../../entities/diff'
 import {
   RulesSimulationInputSchema,
   type RulesSimulation,
   type RulesSimulationAccepted,
   type RulesSimulationInput,
+  type SimulationContext,
   type SimulationFinding,
 } from '../../entities/review'
 import { ApiError } from '../../shared/api/client'
@@ -67,14 +69,30 @@ function findingsByRules(
           confidence: 0.86,
           ruleName: '.review/rules.md',
           requirementRefs: [{ startLine: citedLine, endLine: citedLine, checkId: null }],
+          verification: 'supported',
         },
       ]
+}
+
+function reviewedPath({ path }: RulesSimulationInput): string {
+  return path === '' ? 'snippet' : path
+}
+
+function fixtureContext(input: RulesSimulationInput): SimulationContext {
+  const path = reviewedPath(input)
+  return {
+    path,
+    language: languageFromFilename(path),
+    tokens: 1240,
+    symbols: ['load_total', 'Order.add'],
+    imports: ['sqlite3', 'app.db'],
+  }
 }
 
 /** Findings by the rules text (when there is one), by a default check and by no rule. */
 function fixtureFindings(input: RulesSimulationInput): SimulationFinding[] {
   const at = lineNamer(input)
-  const path = input.path === '' ? 'snippet' : input.path
+  const path = reviewedPath(input)
   return [
     ...findingsByRules(input, path, at),
     {
@@ -89,6 +107,7 @@ function fixtureFindings(input: RulesSimulationInput): SimulationFinding[] {
       confidence: 0.71,
       ruleName: 'service-defaults:E2',
       requirementRefs: [{ startLine: 1, endLine: 1, checkId: 'E2' }],
+      verification: 'insufficient_context',
     },
     {
       path,
@@ -101,7 +120,9 @@ function fixtureFindings(input: RulesSimulationInput): SimulationFinding[] {
       suggestion: 'total_price = 1',
       confidence: 0.55,
       ruleName: null,
-      requirementRefs: [],
+      // As from a simulation without the verifier: the card says that it did not run.
+      requirementRefs: null,
+      verification: null,
     },
   ]
 }
@@ -147,5 +168,6 @@ export function readMockRulesSimulation(id: string): RulesSimulation {
     tokensIn: 1840,
     tokensOut: 312,
     costUsd: 0.0123,
+    context: fixtureContext(simulation.input),
   }
 }

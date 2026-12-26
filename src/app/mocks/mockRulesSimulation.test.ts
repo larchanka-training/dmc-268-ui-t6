@@ -107,8 +107,28 @@ describe('mock rules simulations', () => {
     ).toEqual([
       [{ startLine: 3, endLine: 3, checkId: null }],
       [{ startLine: 1, endLine: 1, checkId: 'E2' }],
-      [],
+      null,
     ])
+  })
+
+  it('gives a verdict to some findings and none to another, and one context of the file', async () => {
+    const { id } = await start()
+    await read(id)
+    await read(id)
+    const done = await read(id)
+
+    expect(done.status === 'succeeded' && done.findings.map((item) => item.verification)).toEqual([
+      'supported',
+      'insufficient_context',
+      null,
+    ])
+    expect(done.status === 'succeeded' && done.context).toEqual({
+      path: 'src/app.py',
+      language: 'python',
+      tokens: 1240,
+      symbols: ['load_total', 'Order.add'],
+      imports: ['sqlite3', 'app.db'],
+    })
   })
 
   it('refuses a second simulation while one runs, naming it, and takes one after', async () => {
