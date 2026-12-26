@@ -235,6 +235,19 @@
   --ant-cmp-steps-item-solid-line-color: var(--rv-success);
 }
 
+/* Button: the icon is 16px, and 14px on a small button (DESIGN_SYSTEM §5). Ant Design has no
+   token for it. A button with a label inherits `contentFontSize` (12.5), and `onlyIconSize`,
+   `onlyIconSizeSM` and `onlyIconSizeLG` are `inherit` and apply only to a button with no label,
+   so both follow the button's text size. The icon is `1em`, so the font size of `.ant-btn-icon`
+   is the size. */
+.ant-btn .ant-btn-icon {
+  font-size: 16px;
+}
+
+.ant-btn.ant-btn-sm .ant-btn-icon {
+  font-size: 14px;
+}
+
 /* Button, danger default: tinted on hover and pressed darker, on the surface of a default button.
    Ant Design keeps the background of an outlined danger button fixed on `colorBgContainer` and has
    no token for its hover or press. The selector is one class heavier than the library's, whose
