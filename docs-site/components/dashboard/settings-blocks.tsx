@@ -6,11 +6,11 @@
  */
 import { Form, Input, InputNumber, Radio, Select, Typography } from 'antd'
 import type { RulesStatus } from '../../../src/entities/repository'
+import { SEVERITY_THRESHOLD_OPTIONS } from '../../../src/features/repository-settings/lib/severityThreshold'
 import { AutoReviewSwitch } from '../../../src/features/repository-settings/ui/AutoReviewSwitch'
 import { RagSection } from '../../../src/features/repository-settings/ui/RagSection'
-import { SEVERITY_THRESHOLD_OPTIONS } from '../../../src/features/repository-settings/lib/severityThreshold'
+import { BlockHeading, cx } from '../../../src/shared/ui'
 import { RulesStatusDetails } from '../../../src/widgets/repository-rules/ui/RulesStatusDetails'
-import { cx } from '../../../src/shared/ui'
 import formStyles from '../../../src/features/repository-settings/ui/RepositorySettingsForm.module.css'
 import rulesStyles from '../../../src/widgets/repository-rules/ui/RulesStatusPanel.module.css'
 import blockStyles from './settings-blocks.module.css'
@@ -154,7 +154,9 @@ export function BranchesSeverityBlock() {
 export function RulesBlock() {
   return (
     <section className={cx(rulesStyles.root, blockStyles.wrap)}>
-      <h2 className={rulesStyles.label}>Review rules</h2>
+      <BlockHeading className={rulesStyles.label} level={2}>
+        Review rules
+      </BlockHeading>
       <RulesStatusDetails
         onRetry={noop}
         provider="github"

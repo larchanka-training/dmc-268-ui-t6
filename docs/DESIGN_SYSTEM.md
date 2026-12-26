@@ -61,6 +61,7 @@ CodeMirror 6. В Ant Design редактора кода нет, а CodeMirror 6 
 | `Spinner`       | кольцо загрузки; его же показывает `Spin`                                   |
 | `PageLoader`    | ожидание страницы: `PageLoading`; `PageLoaderHost` один раз в `UiProvider`  |
 | `PageHeader`    | заголовок страницы с описанием и действиями                                 |
+| `BlockHeading`  | заголовок блока: 15px/600 (§4)                                              |
 | `DataTable`     | `Table` с умолчаниями системы                                               |
 | `NavMenu`       | навигация бокового меню: `Menu` внутри `nav`, пункты являются ссылками      |
 | `RowButton`     | текстовая кнопка во всю строку: шапка замечания, строка пользователя        |
