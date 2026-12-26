@@ -34,8 +34,20 @@ const summary = {
     },
   ],
   workspaces: [
-    { name: 'acme', dailyBudgetUsd: 0, spentTodayUsd: 1.5, paused: false },
-    { name: 'paused-team', dailyBudgetUsd: 10, spentTodayUsd: 1, paused: true },
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'acme',
+      dailyBudgetUsd: 0,
+      spentTodayUsd: 1.5,
+      paused: false,
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222222',
+      name: 'paused-team',
+      dailyBudgetUsd: 10,
+      spentTodayUsd: 1,
+      paused: true,
+    },
   ],
 }
 
@@ -72,6 +84,7 @@ describe('MetricsSummarySchema', () => {
       throw new Error('fixture has a workspace')
     }
     const workspace = {
+      id: first.id,
       name: first.name,
       dailyBudgetUsd: first.dailyBudgetUsd,
       spentTodayUsd: first.spentTodayUsd,
@@ -99,6 +112,29 @@ describe('MetricsSummarySchema', () => {
         },
       }).success,
     ).toBe(false)
+  })
+
+  it('requires a workspace id and rejects a name used as one', () => {
+    const first = summary.workspaces[0]
+    if (first === undefined) {
+      throw new Error('fixture has a workspace')
+    }
+    const withoutId = {
+      name: first.name,
+      dailyBudgetUsd: first.dailyBudgetUsd,
+      spentTodayUsd: first.spentTodayUsd,
+      paused: first.paused,
+    }
+    expect(MetricsSummarySchema.safeParse({ ...summary, workspaces: [withoutId] }).success).toBe(
+      false,
+    )
+    expect(
+      MetricsSummarySchema.safeParse({
+        ...summary,
+        workspaces: [{ ...first, id: first.name }],
+      }).success,
+    ).toBe(false)
+    expect(MetricsSummarySchema.parse(summary).workspaces[0]?.id).toBe(first.id)
   })
 })
 
