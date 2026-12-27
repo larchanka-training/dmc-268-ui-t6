@@ -883,7 +883,10 @@ describe('PlaygroundPage: simulation errors', () => {
   it('marks the errors of rules the server could not parse on their lines, until the user edits them', async () => {
     refuseStart(
       new ApiError(422, 'Unprocessable Entity', {
+        // `RulesSimulationRejection` of the api contract: a value a problem does not have is null.
         detail: 'rules_invalid',
+        limit: null,
+        actual: null,
         diagnostics: [
           {
             code: 'policy_ignore_pattern_invalid',

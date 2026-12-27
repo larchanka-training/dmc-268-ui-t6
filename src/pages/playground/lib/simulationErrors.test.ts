@@ -29,7 +29,12 @@ const rulesRejected = new ApiError(422, 'Unprocessable Entity', {
   detail: 'rules_invalid',
   diagnostics: [diagnostic],
 })
-const contentTooLarge = new ApiError(422, 'Unprocessable Entity', { detail: 'content_too_large' })
+const contentTooLarge = new ApiError(422, 'Unprocessable Entity', {
+  detail: 'content_too_large',
+  limit: 65_536,
+  actual: 70_000,
+  diagnostics: [],
+})
 
 describe('activeSimulationId', () => {
   it('takes the id of the running simulation from a 409', () => {
@@ -49,6 +54,34 @@ describe('activeSimulationId', () => {
 describe('rejectedRulesDiagnostics', () => {
   it('takes the diagnostics of rules the server could not parse', () => {
     expect(rejectedRulesDiagnostics(rulesRejected)).toEqual([diagnostic])
+  })
+
+  it('reads the diagnostic of the api contract, where a value the problem does not have is null', () => {
+    const body = {
+      detail: 'rules_invalid',
+      limit: null,
+      actual: null,
+      diagnostics: [{ ...diagnostic, limit: null, actual: null }],
+    }
+
+    expect(rejectedRulesDiagnostics(new ApiError(422, 'Unprocessable Entity', body))).toEqual([
+      diagnostic,
+    ])
+  })
+
+  it('keeps the limit and the actual value of a problem that has them', () => {
+    const tooLarge = {
+      ...diagnostic,
+      code: 'policy_document_too_large',
+      line: null,
+      column: null,
+      limit: 12_000,
+      actual: 13_500,
+    }
+
+    expect(rejectedRulesDiagnostics(new ApiError(422, '', { diagnostics: [tooLarge] }))).toEqual([
+      tooLarge,
+    ])
   })
 
   it.each([
