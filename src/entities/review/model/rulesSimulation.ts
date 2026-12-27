@@ -3,11 +3,10 @@ import { z } from 'zod'
 import { CategorySchema, SeveritySchema } from './schemas'
 
 // A review simulation of the rules playground (ui#187): `POST /api/repos/{repo_id}/rules-simulations`
-// and `GET /api/rules-simulations/{simulation_id}`. PROVISIONAL: api#311 is not implemented yet and
-// its body names the fields of a finding but leaves the bodies open ("paths and field names are a
-// default"). Every shape the UI assumes is here and in `pages/playground/lib/simulationErrors.ts`;
-// the pull request that adds the endpoints in api fixes them. Apart from `schemas.ts`, whose
-// schemas the api snapshots (`tests/generate_ui_zod_contracts.mjs`).
+// and `GET /api/rules-simulations/{simulation_id}`, `RulesSimulation` in the api contract. A refusal is
+// read in `pages/playground/lib/simulationErrors.ts`. PROVISIONAL are only the fields of the finding
+// card (`requirementRefs`, `verification`, `context`): the api does not send them yet (api#311, Part 5).
+// Apart from `schemas.ts`, whose schemas the api snapshots (`tests/generate_ui_zod_contracts.mjs`).
 
 export const SimulationModeSchema = z.enum(['code', 'diff'])
 
@@ -79,6 +78,8 @@ const SimulationContextSchema = z.object({
 })
 export type SimulationContext = z.infer<typeof SimulationContextSchema>
 
+const SimulationStopReasonSchema = z.enum(['all_changes_ignored', 'diff_too_large'])
+
 const CostUsdSchema = z.number().min(0)
 
 const QueuedSimulationSchema = z.object({ id: z.uuid(), status: z.literal('queued') })
@@ -92,6 +93,8 @@ const SucceededSimulationSchema = z.object({
   tokensIn: z.int().min(0),
   tokensOut: z.int().min(0),
   costUsd: CostUsdSchema,
+  /** Why no model was asked: with one, no findings does not mean clean code. */
+  stopReason: SimulationStopReasonSchema.nullable(),
   context: SimulationContextSchema.nullish(),
 })
 

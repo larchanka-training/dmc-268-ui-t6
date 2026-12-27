@@ -28,6 +28,7 @@ const succeeded = {
   tokensIn: 1200,
   tokensOut: 300,
   costUsd: 0.0042,
+  stopReason: null,
 }
 
 describe('RulesSimulationSchema', () => {
@@ -40,6 +41,37 @@ describe('RulesSimulationSchema', () => {
   ])('parses a $status simulation', (simulation) => {
     expect(RulesSimulationSchema.parse(simulation)).toEqual(simulation)
   })
+
+  // The bodies of `RulesSimulation` in the api contract, with every field it requires.
+  it.each([
+    ['queued', { status: 'queued', errorCode: null, finishedAt: null, findings: null }],
+    ['running', { status: 'running', errorCode: null, finishedAt: null, findings: null }],
+    ['succeeded', { status: 'succeeded', errorCode: null, findings: [finding] }],
+    ['failed', { status: 'failed', errorCode: 'deadline_exceeded', findings: null }],
+  ])('reads a %s simulation as the api sends it', (status, body) => {
+    const parsed = RulesSimulationSchema.parse({
+      id: ID,
+      repositoryId: ID,
+      mode: 'code',
+      path: 'src/app.py',
+      createdAt: '2026-12-27T08:40:00Z',
+      finishedAt: '2026-12-27T08:41:00Z',
+      stopReason: null,
+      tokensIn: 0,
+      tokensOut: 0,
+      costUsd: 0,
+      ...body,
+    })
+    expect(parsed.status).toBe(status)
+  })
+
+  it.each(['all_changes_ignored', 'diff_too_large'])(
+    'keeps the reason no model was asked: %s',
+    (stopReason) => {
+      const simulation = { ...succeeded, findings: [], stopReason }
+      expect(RulesSimulationSchema.parse(simulation)).toEqual(simulation)
+    },
+  )
 
   it('keeps a finding with no rule and no start line', () => {
     const parsed = RulesSimulationSchema.parse({
@@ -92,6 +124,7 @@ describe('RulesSimulationSchema', () => {
     ],
     ['an unknown verdict', { ...succeeded, findings: [{ ...finding, verification: 'maybe' }] }],
     ['a context without its file', { ...succeeded, context: { tokens: 1 } }],
+    ['an unknown reason of no model', { ...succeeded, findings: [], stopReason: 'busy' }],
     ['a negative cost', { ...succeeded, costUsd: -1 }],
     ['a failed one without an error code', { id: ID, status: 'failed', costUsd: 0 }],
     ['an unknown status', { id: ID, status: 'cancelled' }],

@@ -55,7 +55,7 @@ describe('fetchRulesSimulation', () => {
   })
 
   it('refuses a finished simulation without its findings', async () => {
-    answer({ id: ID, status: 'succeeded', tokensIn: 1, tokensOut: 1, costUsd: 0 })
+    answer({ id: ID, status: 'succeeded', tokensIn: 1, tokensOut: 1, costUsd: 0, stopReason: null })
     await expect(fetchRulesSimulation(ID)).rejects.toBeInstanceOf(ZodError)
   })
 })

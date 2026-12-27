@@ -79,9 +79,44 @@ function PendingSimulation(props: {
   )
 }
 
+type FinishedProps = Pick<SimulationResultProps, 'codeLines' | 'onShowLine'> & {
+  launch: SimulationLaunch
+}
+
+function SucceededSimulation(
+  props: FinishedProps & { simulation: Extract<RulesSimulation, { status: 'succeeded' }> },
+): JSX.Element {
+  const { launch, simulation, codeLines, onShowLine } = props
+  const { t } = useTranslation()
+  const { findings, stopReason } = simulation
+  if (stopReason !== null) {
+    return <Alert showIcon title={t(`playground.stopReasons.${stopReason}`)} type="warning" />
+  }
+  if (findings.length === 0) {
+    return <Empty description={t('playground.noFindings')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+  }
+  return (
+    <>
+      <FiredRules findings={findings} />
+      <ul aria-label={t('playground.findings')} className={styles.findings}>
+        {findings.map((finding, index) => (
+          // A finding has no id: the list is replaced whole, never reordered.
+          <FindingItem
+            codeLine={codeLines[index]?.[0]}
+            context={simulation.context ?? null}
+            finding={finding}
+            key={index}
+            onShowLine={onShowLine}
+            rulesMd={launch.input?.rulesMd ?? null}
+          />
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function FinishedSimulation(
-  props: Pick<SimulationResultProps, 'codeLines' | 'onShowLine'> & {
-    launch: SimulationLaunch
+  props: FinishedProps & {
     simulation: Exclude<RulesSimulation, { status: 'queued' | 'running' }>
   },
 ): JSX.Element {
@@ -101,25 +136,13 @@ function FinishedSimulation(
           ? t('playground.costEarlier', { cost })
           : t('playground.cost', { cost, repository: launch.repositoryName })}
       </Typography.Text>
-      {simulation.status === 'failed' ? null : simulation.findings.length === 0 ? (
-        <Empty description={t('playground.noFindings')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
-      ) : (
-        <>
-          <FiredRules findings={simulation.findings} />
-          <ul aria-label={t('playground.findings')} className={styles.findings}>
-            {simulation.findings.map((finding, index) => (
-              // A finding has no id: the list is replaced whole, never reordered.
-              <FindingItem
-                codeLine={codeLines[index]?.[0]}
-                context={simulation.context ?? null}
-                finding={finding}
-                key={index}
-                onShowLine={onShowLine}
-                rulesMd={launch.input?.rulesMd ?? null}
-              />
-            ))}
-          </ul>
-        </>
+      {simulation.status === 'failed' ? null : (
+        <SucceededSimulation
+          codeLines={codeLines}
+          launch={launch}
+          onShowLine={onShowLine}
+          simulation={simulation}
+        />
       )}
     </>
   )
