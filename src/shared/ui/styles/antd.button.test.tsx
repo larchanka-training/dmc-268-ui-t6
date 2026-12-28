@@ -16,10 +16,12 @@ const { readFileSync } = (await import(/* @vite-ignore */ FS_MODULE)) as {
   readFileSync: (path: string, encoding: 'utf8') => string
 }
 
-// The Button rule of `antd.css`, written out in full. A rule whose selector no longer matches
+// The Button rules of `antd.css`, written out in full. A rule whose selector no longer matches
 // what Ant Design renders goes dead without an error (DESIGN_SYSTEM §11), so it is matched against
 // real buttons. The colours behind its variables are pinned in `theme/buildTheme.test.ts`.
 const RULE = '.ant-btn.ant-btn-color-dangerous.ant-btn-variant-outlined'
+const ICON_RULE = '.ant-btn .ant-btn-icon'
+const ICON_SM_RULE = '.ant-btn.ant-btn-sm .ant-btn-icon'
 
 const CSS = readFileSync('src/shared/ui/styles/antd.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -60,9 +62,11 @@ afterEach(() => {
   cleanup()
 })
 
-describe('the Button rule of antd.css', () => {
-  it('is exactly this one, the outlined danger button with its own rest, hover and press', () => {
+describe('the Button rules of antd.css', () => {
+  it('are exactly these: the outlined danger button, and the icon scale of §5', () => {
     expect(buttonRules()).toEqual([
+      `${ICON_RULE} { font-size: 16px; }`,
+      `${ICON_SM_RULE} { font-size: 14px; }`,
       `${RULE} { --ant-btn-bg-color: var(--rv-surface); --ant-btn-bg-color-hover: var(--rv-danger-bg); --ant-btn-bg-color-active: var(--rv-danger-bg-active); }`,
     ])
   })
@@ -86,6 +90,44 @@ describe('the Button rule of antd.css', () => {
       button.matches(RULE),
     )
     expect(matching.map((button) => button.textContent)).toEqual(['Остановить'])
+  })
+
+  it('matches the icon of a normal and a large button, and the small variant of a small one', () => {
+    const { container } = render(
+      <>
+        <Button icon={<span />}>Обновить</Button>
+        <Button icon={<span />} size="large">
+          Войти
+        </Button>
+        <Button icon={<span />} size="small">
+          Настроить
+        </Button>
+      </>,
+    )
+    const icons = [...container.querySelectorAll('.ant-btn-icon')]
+    expect(icons).toHaveLength(3)
+    const [normal, large, small] = icons
+    expect(normal?.matches(ICON_RULE)).toBe(true)
+    expect(normal?.matches(ICON_SM_RULE)).toBe(false)
+    expect(large?.matches(ICON_RULE)).toBe(true)
+    expect(large?.matches(ICON_SM_RULE)).toBe(false)
+    expect(small?.matches(ICON_SM_RULE)).toBe(true)
+  })
+
+  it('matches an icon-only small button and a small link button', () => {
+    const { container } = render(
+      <>
+        <Button aria-label="Свернуть" icon={<span />} size="small" />
+        <Button aria-label="Настроить" href="#" icon={<span />} size="small" />
+      </>,
+    )
+    const icons = [...container.querySelectorAll('.ant-btn-icon')]
+    expect(icons).toHaveLength(2)
+    for (const icon of icons) {
+      expect(icon.matches(ICON_SM_RULE)).toBe(true)
+    }
+    expect(container.querySelector('button.ant-btn-sm')).not.toBeNull()
+    expect(container.querySelector('a.ant-btn-sm')).not.toBeNull()
   })
 
   it('is heavier than every rule of Ant Design that sets the same variables on that button', () => {
