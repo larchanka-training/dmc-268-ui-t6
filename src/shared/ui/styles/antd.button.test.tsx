@@ -114,6 +114,22 @@ describe('the Button rules of antd.css', () => {
     expect(small?.matches(ICON_SM_RULE)).toBe(true)
   })
 
+  it('matches an icon-only small button and a small link button', () => {
+    const { container } = render(
+      <>
+        <Button aria-label="Свернуть" icon={<span />} size="small" />
+        <Button aria-label="Настроить" href="#" icon={<span />} size="small" />
+      </>,
+    )
+    const icons = [...container.querySelectorAll('.ant-btn-icon')]
+    expect(icons).toHaveLength(2)
+    for (const icon of icons) {
+      expect(icon.matches(ICON_SM_RULE)).toBe(true)
+    }
+    expect(container.querySelector('button.ant-btn-sm')).not.toBeNull()
+    expect(container.querySelector('a.ant-btn-sm')).not.toBeNull()
+  })
+
   it('is heavier than every rule of Ant Design that sets the same variables on that button', () => {
     const { container } = render(<Button danger>Удалить</Button>)
     const button = only('button', container)
