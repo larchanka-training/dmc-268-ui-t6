@@ -3,7 +3,7 @@
 exports[`reason dictionaries > keep the reviewed texts in both languages 1`] = `
 {
   "en": {
-    "all_changes_ignored": "Every changed file is ignored, build output or binary.",
+    "all_changes_ignored": "Every changed file is ignored, a lock file, build output, confirmed as binary or, on GitHub, confirmed as an empty new file.",
     "bitbucket_commit_messages_fetch_failed": "Could not get the pull request commit messages from Bitbucket.",
     "bitbucket_engine_unsupported": "The selected review engine is not supported for Bitbucket.",
     "bitbucket_fetch_failed": "Could not get review data from Bitbucket.",
@@ -75,7 +75,7 @@ exports[`reason dictionaries > keep the reviewed texts in both languages 1`] = `
     "verification_unavailable": "The checker is temporarily unavailable.",
   },
   "ru": {
-    "all_changes_ignored": "Все изменённые файлы исключены из AI-ревью: игнорируемые, артефакты сборки или бинарные.",
+    "all_changes_ignored": "Все изменённые файлы исключены из AI-ревью: игнорируемые, lock-файлы, артефакты сборки, подтверждённые бинарные или, на GitHub, подтверждённые пустые новые файлы.",
     "bitbucket_commit_messages_fetch_failed": "Не удалось получить сообщения коммитов PR из Bitbucket.",
     "bitbucket_engine_unsupported": "Выбранный движок ревью не поддерживается Bitbucket.",
     "bitbucket_fetch_failed": "Не удалось получить данные ревью из Bitbucket.",
