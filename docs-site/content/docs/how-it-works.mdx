@@ -160,10 +160,12 @@ titled `AI-ревью: только сводка` and names why no line-by-line 
 status says `AI review incomplete`). In the review body, **Checked files** shows `(none)`: no file
 diff went to the model.
 
-<StatusBadge /> Above the hard pull request limits — more than 3,000 changed files on GitHub (more
-than 200 on Bitbucket and GitLab), or more than 100,000 changed lines or 20 MiB of patch across the
-whole pull request — Reviewer does not post a summary-only review. The run fails with
-`too_many_files` or `pr_diff_too_large` (neutral `AI Review` check); split the pull request, see
+Above the hard pull request limits — more than 3,000 changed files on GitHub (more than 200 on
+Bitbucket and GitLab), or more than 100,000 changed lines or 20 MiB of patch across the whole
+pull request — Reviewer does not post a summary-only review. These limits count every changed
+file, including lock files, build output and files that match `review-ignore`. The run fails with
+`too_many_files` or `pr_diff_too_large` (on GitHub, a neutral `AI Review` check; on Bitbucket, the
+commit status says `AI review did not complete`); split the pull request, see
 [A run failed](/faq#a-run-failed).
 
 Up to 3,000 changed lines, if nothing is left to review except the changes listed above as leaving
