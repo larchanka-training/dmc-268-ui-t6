@@ -7,8 +7,8 @@ import { RulesDiagnosticSchema, type RulesDiagnostic } from '../../../entities/r
 // How the UI reads a refused POST and a failed simulation: `RulesSimulationConflict`,
 // `RulesSimulationBudgetPaused` and `RulesSimulationRejection` of the api contract. Each case is told
 // by the shape of the body, so a renamed `detail` costs a text, not the adoption of the running
-// simulation. The text is fixed by the case, never the api `detail`: it is English and must not reach
-// the UI.
+// simulation; a `413` by its status alone, as a proxy may refuse the request with a body of its own.
+// The text is fixed by the case, never the api `detail`: it is English and must not reach the UI.
 
 const ActiveSimulationBodySchema = z.object({ id: z.uuid() })
 
@@ -52,6 +52,15 @@ export function rejectedRulesDiagnostics(error: unknown): RulesDiagnostic[] | nu
   return parsed.success ? parsed.data.diagnostics : null
 }
 
+function rejectedInputMessage(error: ApiError): string {
+  if (rejectedRulesDiagnostics(error) !== null) {
+    return i18n.t('playground.errors.rulesInvalid')
+  }
+  return detailOf(error) === CONTENT_TOO_LARGE
+    ? i18n.t('playground.errors.contentTooLarge')
+    : i18n.t('playground.errors.inputRejected')
+}
+
 export function simulationStartErrorMessage(error: unknown): string {
   if (error instanceof ZodError) {
     return i18n.t('common.errors.schema')
@@ -64,13 +73,10 @@ export function simulationStartErrorMessage(error: unknown): string {
         return detailOf(error) === BUDGET_PAUSED
           ? i18n.t('playground.errors.budgetPaused')
           : i18n.t('playground.errors.simulationRunning')
+      case 413:
+        return i18n.t('playground.errors.requestTooLarge')
       case 422:
-        if (rejectedRulesDiagnostics(error) !== null) {
-          return i18n.t('playground.errors.rulesInvalid')
-        }
-        return detailOf(error) === CONTENT_TOO_LARGE
-          ? i18n.t('playground.errors.contentTooLarge')
-          : i18n.t('playground.errors.inputRejected')
+        return rejectedInputMessage(error)
       case 429:
         return i18n.t('playground.errors.rateLimited')
     }

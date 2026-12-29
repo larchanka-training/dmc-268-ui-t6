@@ -958,6 +958,24 @@ describe('PlaygroundPage: simulation errors', () => {
     expect(editorText(CODE)).toBe('x = 1')
   })
 
+  it('says the request is over the limit, and keeps the code and the rules', async () => {
+    refuseStart(new ApiError(413, 'Content Too Large', { detail: 'payload too large' }))
+    await readyPage()
+    typeInto(RULES_TEXT, '\n# Mine')
+
+    fireEvent.click(simulateButton())
+
+    expect(
+      await within(resultPanel()).findByText(
+        'Запрос больше 512 КиБ. Сократите код или правила и запустите снова.',
+      ),
+    ).toBeTruthy()
+    expect(document.querySelector('.cm-rv-diagnostic')).toBeNull()
+    expect(editorText(CODE)).toBe('x = 1')
+    expect(editorText(RULES_TEXT)).toBe(`${fixtureText(UI_REPO.id)}\n# Mine`)
+    expect(simulateButton()).toHaveProperty('disabled', false)
+  })
+
   it.each([
     ['deadline_exceeded', 'Симуляция не уложилась в отведённое время.'],
     ['provider_error', 'Модель не завершила ревью. Повторите позже.'],
