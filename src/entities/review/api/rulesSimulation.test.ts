@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ZodError } from 'zod'
 
+import { ApiError } from '../../../shared/api/client'
 import { fetchRulesSimulation, startRulesSimulation } from './rulesSimulation'
 
 const ID = '5a5a5a5a-5a5a-4a5a-8a5a-000000000001'
@@ -41,6 +42,38 @@ describe('startRulesSimulation', () => {
     await expect(
       startRulesSimulation(REPO_ID, { mode: 'code', path: '', content: 'x', rulesMd: '' }),
     ).rejects.toBeInstanceOf(ZodError)
+  })
+
+  // The body limit of the api: `RULES_SIMULATION_BODY_BYTES`, 512 KiB of JSON.
+  const LIMIT_BYTES = 524_288
+
+  /** An input whose JSON body takes `bytes`; `filler` of `size` bytes fills the rules. */
+  function inputOf(bytes: number, filler = 'a', size = 1) {
+    const input = { mode: 'code' as const, path: 'a.py', content: 'x = 1', rulesMd: '' }
+    const free = bytes - JSON.stringify(input).length
+    return { ...input, rulesMd: filler.repeat(Math.floor(free / size)) + 'a'.repeat(free % size) }
+  }
+
+  it('sends a body of the limit', async () => {
+    const fetchMock = answer({ id: ID, status: 'queued' }, 202)
+
+    await startRulesSimulation(REPO_ID, inputOf(LIMIT_BYTES))
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['of one byte more', inputOf(LIMIT_BYTES + 1)],
+    ['whose letters take two bytes', inputOf(LIMIT_BYTES + 1, 'я', 2)],
+    ['whose line breaks are escaped', inputOf(LIMIT_BYTES + 1, '\n', 2)],
+  ])('refuses a body over the limit as the api does, without sending it: %s', async (_, input) => {
+    const fetchMock = answer({ id: ID, status: 'queued' }, 202)
+
+    const error: unknown = await startRulesSimulation(REPO_ID, input).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toHaveProperty('status', 413)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

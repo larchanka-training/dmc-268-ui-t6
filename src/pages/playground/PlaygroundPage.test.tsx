@@ -976,6 +976,25 @@ describe('PlaygroundPage: simulation errors', () => {
     expect(simulateButton()).toHaveProperty('disabled', false)
   })
 
+  it('does not send a request over the limit, and says so at once', async () => {
+    const starts = simulationBackend()
+    await readyPage()
+    const rules = `\n${'a'.repeat(512 * 1024)}`
+    typeInto(RULES_TEXT, rules)
+
+    fireEvent.click(simulateButton())
+
+    expect(
+      await within(resultPanel()).findByText(
+        'Запрос больше 512 КиБ. Сократите код или правила и запустите снова.',
+      ),
+    ).toBeTruthy()
+    expect(starts).toEqual([])
+    expect(editorText(CODE)).toBe('x = 1')
+    expect(editorText(RULES_TEXT)).toBe(`${fixtureText(UI_REPO.id)}${rules}`)
+    expect(simulateButton()).toHaveProperty('disabled', false)
+  })
+
   it.each([
     ['deadline_exceeded', 'Симуляция не уложилась в отведённое время.'],
     ['provider_error', 'Модель не завершила ревью. Повторите позже.'],

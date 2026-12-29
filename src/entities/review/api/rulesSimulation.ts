@@ -12,13 +12,22 @@ import {
   type RulesSimulationInput,
 } from '../model/rulesSimulation'
 
+// `RULES_SIMULATION_BODY_BYTES` of the api, which counts the bytes of the JSON.
+const BODY_LIMIT_BYTES = 512 * 1024
+
+/**
+ * A body over the limit is refused here as the api would refuse it, and is not sent: the api answers
+ * `413` without reading the body, and over HTTP/3 Chrome got that answer only after 5 minutes.
+ */
 export async function startRulesSimulation(
   repoId: string,
   input: RulesSimulationInput,
 ): Promise<RulesSimulationAccepted> {
-  const data = await apiClient<unknown>(endpoints.rulesSimulations.create(repoId), {
-    body: RulesSimulationInputSchema.parse(input),
-  })
+  const body = RulesSimulationInputSchema.parse(input)
+  if (new TextEncoder().encode(JSON.stringify(body)).length > BODY_LIMIT_BYTES) {
+    throw new ApiError(413, 'Content Too Large', null)
+  }
+  const data = await apiClient<unknown>(endpoints.rulesSimulations.create(repoId), { body })
   return RulesSimulationAcceptedSchema.parse(data)
 }
 
