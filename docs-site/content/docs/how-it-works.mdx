@@ -151,16 +151,25 @@ These changes cannot be fully checked and leave the review partial:
   ([not yet available in the dashboard](/faq#does-it-work-with-gitlab)): neither provider supplies
   independent evidence that it is a regular file.
 
-When a pull request has more than 3,000 changed lines, an incomplete changed-file list, or (older
-runs only, see below) no reviewable files outside exclusions, Reviewer finishes with a summary-only
-review without calling the model: nothing is charged to your balance, no line comments or findings
-are posted, and the dashboard shows no verdict. Such a run has the `summary-only` tag in **Runs**,
-and its neutral `AI Review` check is titled `AI-ревью: только сводка` and names why no
-line-by-line review ran (on Bitbucket, the commit status says `AI review incomplete`). In the
-review body, **Checked files** shows `(none)`: no file diff went to the model.
+When a pull request has more than 3,000 changed lines (up to the hard pull request limits below),
+an incomplete changed-file list, or (older runs only, see below) no reviewable files outside
+exclusions, Reviewer finishes with a summary-only review without calling the model: nothing is
+charged to your balance, no line comments or findings are posted, and the dashboard shows no
+verdict. Such a run has the `summary-only` tag in **Runs**, and its neutral `AI Review` check is
+titled `AI-ревью: только сводка` and names why no line-by-line review ran (on Bitbucket, the commit
+status says `AI review incomplete`). In the review body, **Checked files** shows `(none)`: no file
+diff went to the model.
 
-Up to that size, if nothing is left to review except the changes listed above as leaving the
-review partial, or a file whose path Reviewer does not support, the model is not called. The
+Above the hard pull request limits — more than 3,000 changed files on GitHub (more than 200 on
+Bitbucket and GitLab), or more than 100,000 changed lines or 20 MiB of patch across the whole
+pull request — Reviewer does not post a summary-only review. These limits count every changed
+file, including lock files, build output and files that match `review-ignore`. The run fails with
+`too_many_files` or `pr_diff_too_large` (on GitHub, a neutral `AI Review` check; on Bitbucket, the
+commit status says `AI review did not complete`); split the pull request, see
+[A run failed](/faq#a-run-failed).
+
+Up to 3,000 changed lines, if nothing is left to review except the changes listed above as leaving
+the review partial, or a file whose path Reviewer does not support, the model is not called. The
 review is posted with no findings and no verdict, and its `AI Review` check is neutral and says
 so in the title. If every changed file is a verified exclusion, the run is skipped instead, see
 the [FAQ](/faq#a-run-was-skipped).
