@@ -17,6 +17,7 @@ const succeeded = {
   tokensIn: 10,
   tokensOut: 2,
   costUsd: 0.001,
+  stopReason: null,
 }
 const failed = { id: ID, status: 'failed', errorCode: 'deadline_exceeded', costUsd: 0 }
 

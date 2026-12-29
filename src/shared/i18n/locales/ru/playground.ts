@@ -38,6 +38,11 @@ export const playground: Translation<typeof en> = {
   running: 'Идёт ревью…',
   findings: 'Замечания симуляции',
   noFindings: 'Замечаний нет',
+  stopReasons: {
+    all_changes_ignored:
+      'Модель не вызывалась: файл исключён из ревью блоком review-ignore или встроенными исключениями.',
+    diff_too_large: 'Модель не вызывалась: код больше лимита ревью.',
+  },
   rulesFired: 'Сработали правила',
   findingsCount_one: '{{count}} замечание',
   findingsCount_few: '{{count}} замечания',

@@ -4,14 +4,25 @@ import { ApiError } from '../../../shared/api/client'
 import { i18n } from '../../../shared/i18n'
 import { RulesDiagnosticSchema, type RulesDiagnostic } from '../../../entities/repository'
 
-// How the UI reads a refused POST and a failed simulation. PROVISIONAL, as the schemas: api#311
-// names `409` with the id of the active simulation, `budget_paused`, `422` with RULES_FORMAT_SPEC §9
-// diagnostics and a code for content over 64 KiB, but not the bodies. Each case is told by the shape
-// of the body, so a renamed `detail` costs a text, not the adoption of the running simulation.
-// The text is fixed by the case, never the api `detail`: it is English and must not reach the UI.
+// How the UI reads a refused POST and a failed simulation: `RulesSimulationConflict`,
+// `RulesSimulationBudgetPaused` and `RulesSimulationRejection` of the api contract. Each case is told
+// by the shape of the body, so a renamed `detail` costs a text, not the adoption of the running
+// simulation. The text is fixed by the case, never the api `detail`: it is English and must not reach
+// the UI.
 
 const ActiveSimulationBodySchema = z.object({ id: z.uuid() })
-const RejectedRulesBodySchema = z.object({ diagnostics: z.array(RulesDiagnosticSchema).min(1) })
+
+// Unlike the diagnostics of the rules status, which leave out a value the problem does not have,
+// these (`RulesInputDiagnostic`) always carry both and send null.
+const NullAsAbsentSchema = z
+  .int()
+  .nullish()
+  .transform((value) => value ?? undefined)
+const InputDiagnosticSchema = RulesDiagnosticSchema.extend({
+  limit: NullAsAbsentSchema,
+  actual: NullAsAbsentSchema,
+})
+const RejectedRulesBodySchema = z.object({ diagnostics: z.array(InputDiagnosticSchema).min(1) })
 const DetailBodySchema = z.object({ detail: z.string() })
 
 const BUDGET_PAUSED = 'budget_paused'

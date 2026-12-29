@@ -327,6 +327,7 @@ describe('PlaygroundPage: one-click presets (#240)', () => {
         return Promise.resolve({
           id,
           status: 'succeeded',
+          stopReason: null,
           findings: [],
           tokensIn: 100,
           tokensOut: 20,
@@ -394,6 +395,7 @@ describe('PlaygroundPage: one-click presets (#240)', () => {
         return Promise.resolve({
           id: endpoint.path.replace('/rules-simulations/', ''),
           status: 'succeeded',
+          stopReason: null,
           findings: [],
           tokensIn: 100,
           tokensOut: 20,

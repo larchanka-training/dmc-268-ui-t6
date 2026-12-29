@@ -574,6 +574,7 @@ function succeeded(findings: object[], costUsd = 0.0123) {
     tokensIn: 1200,
     tokensOut: 300,
     costUsd,
+    stopReason: null,
   }
 }
 
@@ -721,6 +722,22 @@ describe('PlaygroundPage: simulation', () => {
     fireEvent.click(simulateButton())
 
     expect(await within(resultPanel()).findByText('Замечаний нет')).toBeTruthy()
+  })
+
+  it.each([
+    [
+      'all_changes_ignored',
+      'Модель не вызывалась: файл исключён из ревью блоком review-ignore или встроенными исключениями.',
+    ],
+    ['diff_too_large', 'Модель не вызывалась: код больше лимита ревью.'],
+  ])('says that no model saw the code, not that it is clean: %s', async (stopReason, text) => {
+    simulationBackend({ ...succeeded([], 0), stopReason })
+    await readyPage()
+
+    fireEvent.click(simulateButton())
+
+    expect(await within(resultPanel()).findByText(text)).toBeTruthy()
+    expect(within(resultPanel()).queryByText('Замечаний нет')).toBeNull()
   })
 
   it('shows the cost and the repository whose workspace paid, as it was when sent', async () => {
@@ -883,7 +900,10 @@ describe('PlaygroundPage: simulation errors', () => {
   it('marks the errors of rules the server could not parse on their lines, until the user edits them', async () => {
     refuseStart(
       new ApiError(422, 'Unprocessable Entity', {
+        // `RulesSimulationRejection` of the api contract: a value a problem does not have is null.
         detail: 'rules_invalid',
+        limit: null,
+        actual: null,
         diagnostics: [
           {
             code: 'policy_ignore_pattern_invalid',
@@ -891,6 +911,8 @@ describe('PlaygroundPage: simulation errors', () => {
             line: 9,
             column: 1,
             retryable: false,
+            limit: null,
+            actual: null,
           },
         ],
       }),

@@ -36,6 +36,11 @@ export const playground = {
   running: 'Reviewing…',
   findings: 'Simulation findings',
   noFindings: 'No findings',
+  stopReasons: {
+    all_changes_ignored:
+      'The model was not asked: the file is excluded from the review by a review-ignore block or by the built-in exclusions.',
+    diff_too_large: 'The model was not asked: the code is over the size limit of a review.',
+  },
   rulesFired: 'Rules that fired',
   findingsCount_one: '{{count}} finding',
   findingsCount_other: '{{count}} findings',
