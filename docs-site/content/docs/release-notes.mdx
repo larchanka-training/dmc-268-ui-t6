@@ -23,8 +23,9 @@ from 10 November 2026), so part of what is listed below is not active on product
 - The model receives the diff, repository `.review/rules.md` and `AGENTS.md`, surrounding context,
   and — when the repository index is enabled — related code across Python, JavaScript, TypeScript,
   and Go files.
-- Cost is capped at $0.50 per run. Transient failures retry automatically (up to three attempts)
-  with a fallback model, and runs can also be restarted from the portal.
+- Cost is capped at $0.50 per run. If the primary model fails, a fallback model takes over. A run
+  interrupted by a transient failure retries automatically (up to three attempts), and runs can also
+  be restarted from the portal.
 - Very large pull requests return a file-list summary without calling the model, and frequent
   pushes are rate-limited.
 
@@ -62,7 +63,8 @@ These features are merged with green tests but have not completed a full live ac
 staging, so they are not counted as ready yet:
 
 - **Bitbucket Cloud** — portal connection and pull request review.
-- **GitLab** — merge request review for operator/API connections (no portal connection form yet).
+- **GitLab** — merge request review for operator/API connections. Through the API, only a project
+  member with the Reporter role or higher can connect a project (no portal connection form yet).
 - **AI-agent setup** — headless setup without the portal.
 - **`Approve` verdict** for clean pull requests.
 
@@ -86,11 +88,11 @@ staging, so they are not counted as ready yet:
 | Decision | Benefit | Cost |
 | --- | --- | --- |
 | Label-triggered reviews on GitHub | External PR authors cannot spend budget until someone with triage+ access adds `ai-review` | A person has to add the label first; after that each push triggers a review bounded only by limits. GitLab and Bitbucket review every open PR without a label |
-| Failed reviews do not block merge; unverified output is never published | Other work is not stalled by bot outages | A failed review is easy to miss; keep `AI Review` non-required |
+| Failed reviews do not block merge; unverified output is never published | Other work is not stalled by bot outages | A failed review is easy to miss. This holds only while `AI Review` is not a required check |
 | PRs above 3,000 reviewable lines get a summary without a model call; files above 1 MiB are skipped | Predictable cost and latency | Large pull requests need to be split |
 | Workspace daily budget defaults to unset and is not editable in the portal | No setup required before the first review | Overall spend is bounded only by rate limits and the $0.50 per-run cap; portal restarts bypass rate limits |
 | Staging, production, and monitoring share one server | Simpler deploys and lower cost | Losing the server stops everything including alerts; recovery can lose up to a day of data |
-| Fast, low-cost model | Successful demo rehearsals returned in 20–32 seconds | Lower review precision than the target (see below) |
+| Fast, low-cost model | Successful demo rehearsals returned in 20–32 seconds | Review quality is below the target (see below) |
 
 **Benchmark quality reference.** The last full capture (13 November 2026, 24 test PRs, three runs,
 prompt `v8`, raw pre-verifier answers) measured **23.1% Precision** (target **85%**) and **73.3%
@@ -100,14 +102,23 @@ corpus yet, so those numbers serve only as a baseline reference.
 ## Known issues
 
 - **Missing change summary in the review body.** The provider rejects the separate `change_summary`
-  request with HTTP 400; the rest of the review publishes normally (`api#690`).
-- **Verifier retry on rejected first response.** After fixing one cause (`api#682`), two of three
-  live runs on 26 December 2026 still needed a retry to accept the verifier response.
+  request with HTTP 400; the rest of the review publishes normally
+  ([api#690](https://github.com/larchanka-training/dmc-268-api-t6/issues/690)).
+- **A run can fail at the second check.** One cause is fixed
+  ([api#682](https://github.com/larchanka-training/dmc-268-api-t6/pull/682)), but in two of three
+  live runs on 26 December 2026 the verifier's first response was still rejected, and only a
+  repeated request helped
+  ([api#596](https://github.com/larchanka-training/dmc-268-api-t6/issues/596#issuecomment-8099859367)).
 - **Repository text can influence reviews.** A malicious `.review/rules.md` can steer the model to
   suppress findings (it is read from the base branch, so a PR cannot replace it). Comments in
-  RAG-retrieved code are stripped, but instructions inside imported docstrings or expression
-  strings can still reach the model (`api#362`, `api#672`).
-- **Incomplete Rules playground feedback.** Invalid rules do not display the failing line (`ui#187`),
-  and finding cards can report that the verifier did not run when it actually did (`api#311`).
+  RAG-retrieved code are stripped, but an instruction in a comment or docstring of an imported
+  function, or in a string inside an expression, still reaches the model
+  ([api#362](https://github.com/larchanka-training/dmc-268-api-t6/issues/362),
+  [api#672](https://github.com/larchanka-training/dmc-268-api-t6/issues/672)).
+- **Incomplete Rules playground feedback.** Invalid rules do not display the failing line
+  ([ui#187](https://github.com/larchanka-training/dmc-268-ui-t6/issues/187)), and finding cards can
+  report that the verifier did not run when it actually did
+  ([api#311](https://github.com/larchanka-training/dmc-268-api-t6/issues/311)).
 - **Empty README badge.** One public sandbox repository on staging shows `no data` even after a
-  successful run (`api#667`).
+  successful run
+  ([api#667](https://github.com/larchanka-training/dmc-268-api-t6/issues/667)).
