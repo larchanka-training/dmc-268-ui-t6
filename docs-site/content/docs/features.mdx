@@ -19,6 +19,28 @@ browser.
 
 <RunDetailMock />
 
+### Analytics
+
+Open <AppLink path="/analytics">**Analytics**</AppLink> in the sidebar to inspect review quality
+for the active workspace over **7 days** or **30 days**, for **All repositories** or a single
+**Repository**:
+
+- Summary tiles: **Runs** (**Succeeded**, **Failed**, **Cancelled**, **Skipped**), **Pull requests**
+  (**Blocking**, **Attention**, **Clean**, **No verdict**), **Severity** (**Critical**, **High**,
+  **Medium**, **Low**, **Info**), **Average duration**, **Input tokens**, **Output tokens**, and
+  **Cost** (USD).
+- Daily charts (**Findings by day** and **Average duration by day**) and the **Numbers by day**
+  table.
+- **Budget today**: **Spent today, UTC**, **Daily limit** (or **Limit not set**), and a pause
+  notice when the daily budget is used up (reviews resume at 00:00 UTC).
+
+### Audit
+
+Open <AppLink path="/audit">**Audit**</AppLink> in the sidebar to see who started each review run
+and what it spent. You can filter by **Status** and repository, paginate with **Show more**, and
+inspect these columns: **Started**, **Repository**, **PR**, **Trigger**, **Started by**, **Status**,
+**Duration**, **Input tokens**, **Output tokens**, and **Cost** (USD).
+
 ## Workspace settings
 
 <StatusBadge /> A **Settings** item in the sidebar will open the **Workspace settings** page at
