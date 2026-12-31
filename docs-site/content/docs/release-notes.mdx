@@ -1,0 +1,124 @@
+---
+title: Release notes (v1.0)
+description: What is in AI Code Reviewer v1.0, trade-offs, and known issues.
+icon: FileText
+---
+
+Status as of **27 December 2026** (mirrors `RELEASE_NOTES_v1.0.md` in `dmc-268-api-t6`).
+
+Release v1.0 matches `main` of both repositories deployed to staging: API `37b2f9ef` and UI
+`1f09cd4b`. Production runs older versions (API `0c8d626e` from 9 November 2026 and UI `f47404c2`
+from 10 November 2026), so part of what is listed below is not active on production yet.
+
+## What is in v1.0
+
+### GitHub pull request reviews
+
+- Reviews start when the `ai-review` label is present and CI on the latest commit is green (or
+  about two minutes after a push if the repository has no CI; waiting for CI can be disabled). New
+  pushes while the label stays attached review the new commit.
+- Each run posts one review summary (verdict and Risk Score), up to 10 inline comments, and the
+  `AI Review` check-run whose conclusion follows the verdict.
+- A second model pass verifies every finding; unconfirmed findings are not published.
+- The model receives the diff, repository `.review/rules.md` and `AGENTS.md`, surrounding context,
+  and — when the repository index is enabled — related code across Python, JavaScript, TypeScript,
+  and Go files.
+- Cost is capped at $0.50 per run. If the primary model fails, a fallback model takes over. A run
+  interrupted by a transient failure retries automatically (up to three attempts), and runs can also
+  be restarted from the portal.
+- Very large pull requests return a file-list summary without calling the model, and frequent
+  pushes are rate-limited.
+
+### Team rules
+
+- Rules are written in Markdown inside `.review/rules.md`, with `review-ignore` blocks to exclude
+  paths.
+- The portal shows whether the rules file was found, which paths are ignored, and any validation
+  issues.
+- **Rules playground** lets you test rules against pasted code without opening a pull request,
+  showing each finding and whether it came from the rules file or built-in defaults.
+
+### Dashboard
+
+- GitHub sign-in, repository list, and per-repository settings: review pause, wait for CI, branch
+  filter, severity threshold, and inline comment limit.
+- Title-keyword skip patterns can be saved in settings, though on GitHub they do not take effect
+  yet because label-triggered runs override them.
+- Live run steps, diff with findings, and severity filter on the run detail page.
+- [Analytics](/features#analytics) and [Audit](/features#audit): runs, findings, spend, and who
+  triggered each review.
+- First-review hints, English and Russian interface, and a README status badge.
+
+### Operations
+
+- Staging deploys automatically on merge to `main`; production deploys manually with confirmation.
+- Monitoring, alerts, run tracing, and the public
+  [status page](https://status.dmc268-t6.axyi.ru/).
+- Daily database backups with automated restore checks and encrypted off-site copies.
+- Tokens and keys are scrubbed from logs, and diffs of finished runs are purged after 90 days.
+
+## In code, not yet accepted live
+
+These features are merged with green tests but have not completed a full live acceptance pass on
+staging, so they are not counted as ready yet:
+
+- **Bitbucket Cloud** — portal connection and pull request review.
+- **GitLab** — merge request review for operator/API connections. Through the API, only a project
+  member with the Reporter role or higher can connect a project (no portal connection form yet).
+- **AI-agent setup** — headless setup without the portal.
+- **`Approve` verdict** for clean pull requests.
+
+## Not in v1.0
+
+- **Incremental review** — pushes still review the full pull request diff instead of only new
+  changes.
+- **Stale finding cleanup** — findings from earlier commits can reappear, and fixed threads stay
+  open.
+- **Rules playground simulation rate limit** — recorded as missing on 27 December 2026 (only one
+  simulation runs at a time per user, with no hourly cap).
+- **Label-free GitHub auto-review** — the Automatic review switch only pauses or resumes
+  label-triggered reviews today.
+- **Deep sandbox review (`deep` engine)** — design draft only, no code yet.
+- **Circuit breaker** for GitHub and LLM calls — only retries and fallback model exist today.
+- **Billing, team roles, and workspace deletion** — the delete button and API exist, but cannot run
+  yet because workspace Owner roles are not implemented.
+
+## Trade-offs
+
+| Decision | Benefit | Cost |
+| --- | --- | --- |
+| Label-triggered reviews on GitHub | External PR authors cannot spend budget until someone with triage+ access adds `ai-review` | A person has to add the label first; after that each push triggers a review bounded only by limits. GitLab and Bitbucket review every open PR without a label |
+| Failed reviews do not block merge; unverified output is never published | Other work is not stalled by bot outages | A failed review is easy to miss. This holds only while `AI Review` is not a required check |
+| PRs above 3,000 reviewable lines get a summary without a model call; files above 1 MiB are skipped | Predictable cost and latency | Large pull requests need to be split |
+| Workspace daily budget defaults to unset and is not editable in the portal | No setup required before the first review | Overall spend is bounded only by rate limits and the $0.50 per-run cap; portal restarts bypass rate limits |
+| Staging, production, and monitoring share one server | Simpler deploys and lower cost | Losing the server stops everything including alerts; recovery can lose up to a day of data |
+| Fast, low-cost model | Successful demo rehearsals returned in 20–32 seconds | Review quality is below the target (see below) |
+
+**Benchmark quality reference.** The last full capture (13 November 2026, 24 test PRs, three runs,
+prompt `v8`, raw pre-verifier answers) measured **23.1% Precision** (target **85%**) and **73.3%
+Critical Recall** (target **75%**). Prompt `v10` is active now and has not been benchmarked on this
+corpus yet, so those numbers serve only as a baseline reference.
+
+## Known issues
+
+- **Missing change summary in the review body.** The provider rejects the separate `change_summary`
+  request with HTTP 400; the rest of the review publishes normally
+  ([api#690](https://github.com/larchanka-training/dmc-268-api-t6/issues/690)).
+- **A run can fail at the second check.** One cause is fixed
+  ([api#682](https://github.com/larchanka-training/dmc-268-api-t6/pull/682)), but in two of three
+  live runs on 26 December 2026 the verifier's first response was still rejected, and only a
+  repeated request helped
+  ([api#596](https://github.com/larchanka-training/dmc-268-api-t6/issues/596#issuecomment-8099859367)).
+- **Repository text can influence reviews.** A malicious `.review/rules.md` can steer the model to
+  suppress findings (it is read from the base branch, so a PR cannot replace it). Comments in
+  RAG-retrieved code are stripped, but an instruction in a comment or docstring of an imported
+  function, or in a string inside an expression, still reaches the model
+  ([api#362](https://github.com/larchanka-training/dmc-268-api-t6/issues/362),
+  [api#672](https://github.com/larchanka-training/dmc-268-api-t6/issues/672)).
+- **Incomplete Rules playground feedback.** Invalid rules do not display the failing line
+  ([ui#187](https://github.com/larchanka-training/dmc-268-ui-t6/issues/187)), and finding cards can
+  report that the verifier did not run when it actually did
+  ([api#311](https://github.com/larchanka-training/dmc-268-api-t6/issues/311)).
+- **Empty README badge.** One public sandbox repository on staging shows `no data` even after a
+  successful run
+  ([api#667](https://github.com/larchanka-training/dmc-268-api-t6/issues/667)).
