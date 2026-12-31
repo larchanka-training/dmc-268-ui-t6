@@ -19,6 +19,16 @@ export const layout = {
     dark: 'Dark',
   },
   docs: 'Documentation',
+  legal: {
+    label: 'Legal',
+    impressum: 'Impressum',
+    privacy: 'Privacy Policy',
+    terms: 'Terms of Service',
+    refund: 'Refund & Cancellation',
+    cookies: 'Cookie Policy',
+    withdrawal: 'Right of withdrawal',
+    dpa: 'Data processing agreement',
+  },
   workspace: {
     title: 'Workspace',
     current: 'Workspace: {{name}}',

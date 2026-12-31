@@ -173,6 +173,18 @@ describe('AppSidebar review navigation', () => {
     expect(docs).toBeLessThan(items.indexOf('Выйти'))
   })
 
+  it('links each legal page on the landing host from the user menu', async () => {
+    vi.mocked(isMockMode).mockReturnValue(false)
+    renderWithQuery(<AppSidebar currentPath="/runs" onNavigate={vi.fn()} />)
+    fireEvent.click(screen.getByLabelText('Меню пользователя'))
+    const impressum = await screen.findByRole('link', { name: 'Impressum' })
+    expect(impressum.getAttribute('href')).toBe('https://staging.dmc268-t6.axyi.ru/legal/impressum')
+    expect(impressum.getAttribute('target')).toBe('_blank')
+    expect(screen.getByRole('link', { name: 'Отказ от договора' }).getAttribute('href')).toBe(
+      'https://staging.dmc268-t6.axyi.ru/legal/withdrawal',
+    )
+  })
+
   it('opens the docs only through the link, never through window.open', async () => {
     vi.mocked(isMockMode).mockReturnValue(false)
     const open = vi.spyOn(window, 'open').mockReturnValue(null)

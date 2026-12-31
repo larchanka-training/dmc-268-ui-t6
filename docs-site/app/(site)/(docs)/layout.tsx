@@ -3,6 +3,7 @@ import { source } from '@/lib/source'
 import { DocsLayout } from 'fumadocs-ui/layouts/docs'
 import { baseOptions } from '@/lib/layout.shared'
 import { SiteHeader } from '@/components/site-header'
+import { LegalFooter } from '@/components/legal-footer'
 
 export default function Layout({ children }: { children: ReactNode }) {
   const base = baseOptions()
@@ -15,7 +16,10 @@ export default function Layout({ children }: { children: ReactNode }) {
       // The docs sit in a centered container, so the sidebar is always shown.
       sidebar={{ collapsible: false }}
     >
-      {children}
+      <>
+        {children}
+        <LegalFooter />
+      </>
     </DocsLayout>
   )
 }
