@@ -81,6 +81,7 @@ export const playground = {
     simulationRunning: 'An earlier simulation is still running. Wait for it to finish.',
     rulesInvalid: 'The rules were not parsed',
     contentTooLarge: 'The code is over 64 KiB. Shorten it and start again.',
+    requestTooLarge: 'The request is over 512 KiB. Shorten the code or the rules and start again.',
     inputRejected: 'The server did not accept the input. Check the code and the file name.',
     rateLimited: 'Too many simulations. Try again later.',
     repositoryNotFound: 'The repository is not available. Reload the page.',

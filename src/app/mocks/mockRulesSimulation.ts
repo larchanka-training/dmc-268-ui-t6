@@ -10,11 +10,10 @@ import {
 import { ApiError } from '../../shared/api/client'
 
 // Review simulations of the rules playground (api#311), as `entities/review/model/rulesSimulation.ts`
-// reads them, with the fields of the finding card that the api does not send yet. As with the RAG
-// index, the simulation moves by the number of GETs, not by time (FRONTEND_ARCHITECTURE §8): the first GET
-// sees it `queued`, the second `running`, the third and later `succeeded`. Refusals other than
-// these (budget, rules that do not parse, a failed model) are the tests' business
-// (`withMockTransportOverlay`). Ids start with `5a5a5a5a-5a5a-4a5a-8a5a`, which
+// reads them. As with the RAG index, the simulation moves by the number of GETs, not by time
+// (FRONTEND_ARCHITECTURE §8): the first GET sees it `queued`, the second `running`, the third and
+// later `succeeded`. Refusals other than these (budget, rules that do not parse, a failed model) are
+// the tests' business (`withMockTransportOverlay`). Ids start with `5a5a5a5a-5a5a-4a5a-8a5a`, which
 // `scripts/verify-prod-bundle.sh` looks for in the prod bundle.
 
 const ID_PREFIX = '5a5a5a5a-5a5a-4a5a-8a5a-'

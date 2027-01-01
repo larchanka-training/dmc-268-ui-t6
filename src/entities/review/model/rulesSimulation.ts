@@ -4,8 +4,8 @@ import { CategorySchema, SeveritySchema } from './schemas'
 
 // A review simulation of the rules playground (ui#187): `POST /api/repos/{repo_id}/rules-simulations`
 // and `GET /api/rules-simulations/{simulation_id}`, `RulesSimulation` in the api contract. A refusal is
-// read in `pages/playground/lib/simulationErrors.ts`. PROVISIONAL are only the fields of the finding
-// card (`requirementRefs`, `verification`, `context`): the api does not send them yet (api#311, Part 5).
+// read in `pages/playground/lib/simulationErrors.ts`. The fields of the finding card
+// (`requirementRefs`, `verification`, `context`) always come, null when the api has no value.
 // Apart from `schemas.ts`, whose schemas the api snapshots (`tests/generate_ui_zod_contracts.mjs`).
 
 export const SimulationModeSchema = z.enum(['code', 'diff'])
@@ -27,7 +27,7 @@ export const RulesSimulationAcceptedSchema = z.object({
 export type RulesSimulationAccepted = z.infer<typeof RulesSimulationAcceptedSchema>
 
 /**
- * What a finding rests on (api#311, Part 5, optional): the verifier's `requirement_refs` without
+ * What a finding rests on (api#311, Part 5): the verifier's `requirement_refs` without
  * `block_id`. With `checkId: null` the lines are of `rulesMd`; else they are of the text of that
  * default check, which the UI does not have.
  */
@@ -55,19 +55,19 @@ export const SimulationFindingSchema = z.object({
   suggestion: z.string().nullable(),
   confidence: z.number().min(0).max(1),
   ruleName: z.string().nullable(),
-  /** Null when the verifier did not run; absent until api#311 Part 5. */
+  /** Null when the verifier did not run, or the simulation is older than the field. */
   requirementRefs: z.array(RequirementRefSchema).nullish(),
   /**
-   * The verdict of the verifier; null and absent as above. Another value fails the answer: read as
-   * null, it would say that the verifier did not run.
+   * The verdict of the verifier; null as above. Another value fails the answer: read as null, it
+   * would say that the verifier did not run.
    */
   verification: SimulationVerificationSchema.nullish(),
 })
 export type SimulationFinding = z.infer<typeof SimulationFindingSchema>
 
 /**
- * What the model got to review (api#311, Part 5, optional): one for the simulation, as it reviews one
- * file. Symbols and imports are there when the api could parse the code.
+ * What the model got to review (api#311, Part 5): one for the simulation, as it reviews one file.
+ * Null when no model was asked. Symbols and imports are null when the api could not parse the code.
  */
 const SimulationContextSchema = z.object({
   path: z.string(),

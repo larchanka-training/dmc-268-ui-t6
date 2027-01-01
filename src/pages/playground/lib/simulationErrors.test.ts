@@ -113,6 +113,16 @@ describe('simulationStartErrorMessage', () => {
       'Код больше 64 КиБ. Сократите его и запустите снова.',
     ],
     [
+      'the request is too large',
+      new ApiError(413, 'Content Too Large', { detail: 'payload too large' }),
+      'Запрос больше 512 КиБ. Сократите код или правила и запустите снова.',
+    ],
+    [
+      'a request a proxy in front of the api refuses',
+      new ApiError(413, 'Content Too Large', '<html><h1>413 Request Entity Too Large</h1></html>'),
+      'Запрос больше 512 КиБ. Сократите код или правила и запустите снова.',
+    ],
+    [
       'another refusal of the input',
       new ApiError(422, 'Unprocessable Entity', {
         detail: [{ loc: ['body', 'mode'], msg: 'bad', type: 'enum' }],
