@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest'
 
-import { buildAgentInstruction } from './agentInstruction'
+import { buildAgentInstruction, buildGitHubAppUrl } from './agentInstruction'
+
+it('builds the public GitHub App page URL without the installation suffix', () => {
+  expect(buildGitHubAppUrl('dmc268-t6-reviewer')).toBe('https://github.com/apps/dmc268-t6-reviewer')
+})
 
 it('uses the configured App and app origin for the copied instruction', () => {
   const instruction = buildAgentInstruction(
@@ -23,5 +27,6 @@ it.each([
   '../reviewer',
   'reviewer.example',
 ])('rejects an unsafe GitHub App slug %j', (slug) => {
+  expect(buildGitHubAppUrl(slug)).toBeNull()
   expect(buildAgentInstruction(slug, 'https://app.example.com')).toBeNull()
 })
