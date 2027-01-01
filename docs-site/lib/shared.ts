@@ -19,3 +19,20 @@ export const appUrl =
   appUrlFromBuild !== undefined && appUrlFromBuild !== ''
     ? appUrlFromBuild
     : 'https://staging-ui.dmc268-t6.axyi.ru'
+
+// SYNC: keep slug validation in sync with landing/src/lib/agentInstruction.ts.
+const GITHUB_APP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** Build the public GitHub App page URL for a valid slug, or null when unset or invalid. */
+export function parseGitHubAppUrl(slug: string | undefined): string | null {
+  if (slug === undefined || !GITHUB_APP_SLUG_RE.test(slug)) {
+    return null
+  }
+  return `https://github.com/apps/${slug}`
+}
+
+/**
+ * Public GitHub App page URL (not `/installations/new`). Set NEXT_PUBLIC_GITHUB_APP_SLUG at build
+ * time (ci-cd.yml passes vars.VITE_GITHUB_APP_SLUG).
+ */
+export const githubAppUrl = parseGitHubAppUrl(process.env.NEXT_PUBLIC_GITHUB_APP_SLUG)

@@ -14,6 +14,7 @@ import {
 } from './mockups'
 import { Flow } from './flow'
 import { AppLink } from './app-link'
+import { GitHubAppLink } from './github-app-link'
 import { StatusBadge } from './status-badge'
 import { StartHere } from './start-here'
 
@@ -35,6 +36,7 @@ export function getMDXComponents(components?: MDXComponents) {
     RulesSnippet,
     Flow,
     AppLink,
+    GitHubAppLink,
     StatusBadge,
     StartHere,
     ...components,

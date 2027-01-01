@@ -26,6 +26,26 @@
   color: var(--text);
 }
 
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.link:hover {
+  color: var(--text);
+}
+
 .copy {
   color: var(--text-3);
   font-size: 13px;

@@ -332,6 +332,8 @@ jobs:
           file: docs-site/Dockerfile
           load: true
           tags: ${{ env.DOCS_LOCAL_IMAGE }}
+          build-args: |
+            NEXT_PUBLIC_GITHUB_APP_SLUG=${{ vars.VITE_GITHUB_APP_SLUG }}
           cache-from: type=gha,scope=docs
           cache-to: type=gha,mode=max,scope=docs
           no-cache-filters: runtime

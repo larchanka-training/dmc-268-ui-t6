@@ -21,6 +21,9 @@ RUN pnpm install --frozen-lockfile --filter . --filter ./docs-site
 # Baked into the pages at build time; empty means the staging dashboard (docs-site/lib/shared.ts).
 ARG NEXT_PUBLIC_APP_URL=""
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+# Public GitHub App slug (ci-cd.yml passes vars.VITE_GITHUB_APP_SLUG); empty hides the link.
+ARG NEXT_PUBLIC_GITHUB_APP_SLUG=""
+ENV NEXT_PUBLIC_GITHUB_APP_SLUG=$NEXT_PUBLIC_GITHUB_APP_SLUG
 
 COPY src ./src
 COPY docs-site ./docs-site
