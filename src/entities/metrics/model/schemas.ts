@@ -57,6 +57,7 @@ const MetricsDaySchema = z.object({
 })
 
 const WorkspaceBudgetSchema = z.object({
+  id: z.uuid(),
   name: z.string(),
   dailyBudgetUsd: z.number().nonnegative(),
   spentTodayUsd: z.number().nonnegative(),
