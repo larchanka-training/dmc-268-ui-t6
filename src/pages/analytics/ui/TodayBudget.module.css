@@ -1,0 +1,4 @@
+/* Two classes, so this layout margin wins over `BlockHeading`'s own `margin: 0`. */
+.budget .blockHeading {
+  margin: 0 0 8px;
+}

@@ -22,11 +22,9 @@
   overflow-y: auto;
 }
 
-.label {
+/* Two classes, so this layout margin wins over `BlockHeading`'s own `margin: 0`. */
+.trace .label {
   margin: 0 0 12px;
-  color: var(--rv-text-2);
-  font-size: var(--rv-fs-xs);
-  font-weight: 500;
 }
 
 @media (width <= 1100px) {

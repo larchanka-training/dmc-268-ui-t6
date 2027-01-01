@@ -10,7 +10,15 @@ import { RightOutlined, SearchOutlined } from '@ant-design/icons'
 import type { FileDiff } from '../../../src/entities/diff/model/schemas'
 import type { FindingView } from '../../../src/entities/review/model/schemas'
 import { DiffViewer } from '../../../src/widgets/diff-viewer/ui/DiffViewer'
-import { CodeBlock, cx, PageHeader, ProgressSteps, Tag, TraceTree } from '../../../src/shared/ui'
+import {
+  BlockHeading,
+  CodeBlock,
+  cx,
+  PageHeader,
+  ProgressSteps,
+  Tag,
+  TraceTree,
+} from '../../../src/shared/ui'
 import pageStyles from '../../../src/pages/runs/RunDetailPage.module.css'
 import inspectorStyles from '../../../src/widgets/run-inspector/ui/RunInspector.module.css'
 import headerStyles from '../../../src/widgets/run-inspector/ui/RunHeader.module.css'
@@ -193,7 +201,9 @@ export function RunDetailScreen() {
           />
           <div className={inspectorStyles.columns}>
             <section className={inspectorStyles.trace}>
-              <h2 className={inspectorStyles.label}>Review session</h2>
+              <BlockHeading className={inspectorStyles.label} level={2}>
+                Review session
+              </BlockHeading>
               <div className={treeStyles.root}>
                 <TraceTree selectedKeys={[`action-${String(SELECTED)}`]} treeData={TREE_DATA} />
                 <Collapse
@@ -226,7 +236,7 @@ export function RunDetailScreen() {
               </div>
             </section>
             <section className={pageStyles.diff}>
-              <h2 className={pageStyles.label}>Diff and findings</h2>
+              <BlockHeading level={2}>Diff and findings</BlockHeading>
               <Form className={filterStyles.bar} layout="inline">
                 <Form.Item className={filterStyles.files} label="Files">
                   <Select mode="multiple" placeholder="All files" />

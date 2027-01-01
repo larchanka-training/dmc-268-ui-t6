@@ -11,7 +11,7 @@ import { useRunComments } from '../../entities/review'
 import { useFindingFiltersParams } from '../../features/finding-filters'
 import { ApiError } from '../../shared/api/client'
 import { useTranslation } from '../../shared/i18n'
-import { PageHeader, PageLoading } from '../../shared/ui'
+import { BlockHeading, PageHeader, PageLoading } from '../../shared/ui'
 import { contextChunkLimit, RunDiff, type ContextGap } from '../../widgets/diff-viewer'
 import { NotFoundContent } from '../../widgets/not-found'
 import { RunControls, RunInspector } from '../../widgets/run-inspector'
@@ -150,7 +150,7 @@ const RunDetailPageContent: FC<{ runId: string }> = ({ runId }) => {
         verdict={run.verdict}
       >
         <section aria-label={t('runs.detail.diffAndFindings')} className={styles.diff}>
-          <h2 className={styles.label}>{t('runs.detail.diffAndFindings')}</h2>
+          <BlockHeading level={2}>{t('runs.detail.diffAndFindings')}</BlockHeading>
           {loadError ? <Text type="danger">{loadError}</Text> : null}
 
           {showDiffLoadError ? (
