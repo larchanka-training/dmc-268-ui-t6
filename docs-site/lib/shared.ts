@@ -20,6 +20,7 @@ export const appUrl =
     ? appUrlFromBuild
     : 'https://staging-ui.dmc268-t6.axyi.ru'
 
+// SYNC: keep slug validation in sync with landing/src/lib/agentInstruction.ts.
 const GITHUB_APP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Build the public GitHub App page URL for a valid slug, or null when unset or invalid. */

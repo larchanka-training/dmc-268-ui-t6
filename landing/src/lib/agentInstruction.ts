@@ -1,3 +1,4 @@
+// SYNC: keep slug validation in sync with docs-site/lib/shared.ts.
 const GITHUB_APP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Build the public GitHub App page URL (not `/installations/new`) for a usable slug. */

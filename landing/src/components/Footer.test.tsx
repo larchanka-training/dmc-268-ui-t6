@@ -19,5 +19,5 @@ it.each(['', 'Bad Slug/../x'])('omits the GitHub App link for slug %j', (slug) =
   vi.stubEnv('VITE_GITHUB_APP_SLUG', slug)
   render(<Footer />)
 
-  expect(screen.queryByRole('link', { name: 'GitHub App' })).toBeNull()
+  expect(screen.queryByText('GitHub App')).toBeNull()
 })
