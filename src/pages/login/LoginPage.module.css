@@ -68,6 +68,10 @@
   margin-top: 18px;
 }
 
+.language {
+  margin-top: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .form {
     animation: none;

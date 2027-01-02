@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { useAuthStore } from '../../features/auth'
+import { STATE_STORAGE_KEY, useAuthStore } from '../../features/auth'
+import { useLanguageStore } from '../../features/language'
+import { i18n } from '../../shared/i18n'
 import { LoginPage } from './LoginPage'
 
 // No @types/node here and Vitest zeroes `.css?raw`: load `fs` untyped to read the real stylesheet.
@@ -17,7 +19,10 @@ const { readFileSync } = (await import(/* @vite-ignore */ FS_MODULE)) as {
 describe('LoginPage', () => {
   let queryClient: QueryClient
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    localStorage.clear()
+    sessionStorage.clear()
+    await i18n.changeLanguage('ru')
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -27,9 +32,12 @@ describe('LoginPage', () => {
     })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     cleanup()
     queryClient.clear()
+    localStorage.clear()
+    sessionStorage.clear()
+    await i18n.changeLanguage('ru')
   })
 
   it('renders login screen title and buttons', () => {
@@ -44,7 +52,7 @@ describe('LoginPage', () => {
   })
 
   it('renders error alert when auth store has an error', () => {
-    useAuthStore.setState({ error: 'Вход не настроен (VITE_GITHUB_CLIENT_ID)' })
+    useAuthStore.setState({ error: () => 'Вход не настроен (VITE_GITHUB_CLIENT_ID)' })
     render(
       <QueryClientProvider client={queryClient}>
         <LoginPage />
@@ -65,6 +73,64 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: /войти через github/i }).closest('#login-form')).toBe(
       form,
     )
+  })
+
+  it('switches the interface language in both directions and persists to dmc_language', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LoginPage />
+      </QueryClientProvider>,
+    )
+    const form = document.getElementById('login-form')
+    const group = screen.getByRole('radiogroup', { name: 'Language' })
+    const english = screen.getByRole<HTMLInputElement>('radio', { name: 'English' })
+    const russian = screen.getByRole<HTMLInputElement>('radio', { name: 'Русский' })
+
+    expect(group.closest('#login-form')).toBe(form)
+    expect(russian.checked).toBe(true)
+    expect(english.checked).toBe(false)
+
+    fireEvent.click(english)
+    expect(screen.getByRole('heading', { name: 'Sign in to Reviewer' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Sign in with GitHub' })).toBeDefined()
+    expect(english.checked).toBe(true)
+    expect(russian.checked).toBe(false)
+    expect(useLanguageStore.getState().language).toBe('en')
+    expect(localStorage.getItem('dmc_language')).toBe('en')
+
+    fireEvent.click(russian)
+    expect(screen.getByRole('heading', { name: 'Вход в Reviewer' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Войти через GitHub' })).toBeDefined()
+    expect(russian.checked).toBe(true)
+    expect(english.checked).toBe(false)
+    expect(useLanguageStore.getState().language).toBe('ru')
+    expect(localStorage.getItem('dmc_language')).toBe('ru')
+  })
+
+  it('retranslates an existing auth error immediately when the language changes', async () => {
+    sessionStorage.setItem(STATE_STORAGE_KEY, 'good_state')
+    await useAuthStore
+      .getState()
+      .handleCallback('code', 'bad_state')
+      .catch(() => undefined)
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LoginPage />
+      </QueryClientProvider>,
+    )
+    expect(
+      screen.getByText('Недействительный параметр безопасности state (защита от CSRF)'),
+    ).toBeDefined()
+
+    fireEvent.click(screen.getByRole<HTMLInputElement>('radio', { name: 'English' }))
+    expect(screen.getByRole('heading', { name: 'Sign in to Reviewer' })).toBeDefined()
+    expect(screen.getByText('Invalid security parameter state (CSRF protection)')).toBeDefined()
+
+    fireEvent.click(screen.getByRole<HTMLInputElement>('radio', { name: 'Русский' }))
+    expect(
+      screen.getByText('Недействительный параметр безопасности state (защита от CSRF)'),
+    ).toBeDefined()
   })
 })
 

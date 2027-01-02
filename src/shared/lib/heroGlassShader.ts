@@ -29,7 +29,7 @@ export const LOGIN_GLASS_UNIFORMS = [...BASE_GLASS_UNIFORMS, 'uDim'] as const
 /**
  * Brightest ramp value allowed inside the login form block (`ui#313` AC1). Final pixels there clip
  * to `ramp(SAFE)` (~#235fe6), holding at least 5.2:1 against `--rv-text` (#f8fafc); darkest real
- * frames measured in the browser gave a minimum of 6.69:1.
+ * frames measured in the browser gave a minimum of 6.28:1.
  */
 const SAFE_CEILING = 0.48
 const glslFloat = (value: number) => value.toFixed(6)
