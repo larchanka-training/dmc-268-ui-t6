@@ -103,6 +103,8 @@ describe('useAuthStore', () => {
 
   it('handleCallback with mismatched state rejects without making network request', async () => {
     sessionStorage.setItem(STATE_STORAGE_KEY, 'good_state')
+    setAccessToken('old_token')
+    useAuthStore.setState({ isAuthenticated: true })
 
     const mockFetch = vi.fn()
     globalThis.fetch = mockFetch

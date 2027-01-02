@@ -59,7 +59,7 @@ function isMockOAuthCode(code: string): boolean {
 export interface AuthState {
   isLoading: boolean
   isInitialized: boolean
-  error: string | null
+  error: (() => string) | null
   isAuthenticated: boolean
 
   loginWithGitHub: () => void
@@ -102,7 +102,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (mockCode) {
         window.location.href = `${redirectUri}?code=${mockCode}`
       } else {
-        set({ error: i18n.t('auth.button.notConfigured') })
+        set({ error: () => i18n.t('auth.button.notConfigured') })
       }
       return
     }
@@ -124,6 +124,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   handleCallback: async (code: string, state?: string | null) => {
     set({ isLoading: true, error: null })
+    let describeFailure: (err: unknown) => string = formatAuthCallbackFailure
     try {
       let savedState: string | null = null
       try {
@@ -150,15 +151,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
 
       if (!savedState || !state || state !== savedState) {
-        setAccessToken(null)
-        const errorMsg = i18n.t('auth.errors.invalidState')
-        set({
-          isAuthenticated: false,
-          isInitialized: true,
-          isLoading: false,
-          error: errorMsg,
-        })
-        throw new Error(errorMsg)
+        describeFailure = () => i18n.t('auth.errors.invalidState')
+        throw new Error('OAuth state mismatch')
       }
 
       const res = await apiClient<unknown>(endpoints.auth.githubCallback(), {
@@ -175,15 +169,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       })
     } catch (err) {
       setAccessToken(null)
-      const message = formatAuthCallbackFailure(err)
+      const error = () => describeFailure(err)
       set({
         isAuthenticated: false,
         isInitialized: true,
         isLoading: false,
-        error: message,
+        error,
       })
       // User-facing message is formatted above; CallbackPage reads `Error.message`.
-      throw new Error(message, { cause: err })
+      throw new Error(error(), { cause: err })
     }
   },
 

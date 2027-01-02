@@ -3,8 +3,9 @@ import type { FC } from 'react'
 
 import { useMe } from '../../entities/user'
 import { LoginButton, useAuthStore } from '../../features/auth'
-import { useTranslation } from '../../shared/i18n'
-import { buildTheme, Logo } from '../../shared/ui'
+import { useLanguageStore } from '../../features/language'
+import { LANGUAGE_NAMES, LANGUAGES, useTranslation, type Language } from '../../shared/i18n'
+import { buildTheme, Logo, Segmented } from '../../shared/ui'
 import { HeroGlass } from './HeroGlass'
 import styles from './LoginPage.module.css'
 
@@ -26,6 +27,8 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const authError = useAuthStore((state) => state.error)
   const { data: user } = useMe(isAuthenticated)
   const { token } = theme.useToken()
+  const language = useLanguageStore((state) => state.language)
+  const setLanguage = useLanguageStore((state) => state.setLanguage)
   const { t } = useTranslation()
 
   return (
@@ -40,7 +43,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <p className={styles.subtitle}>{t('auth.login.subtitle')}</p>
 
           {authError ? (
-            <Alert className={styles.alert} showIcon title={authError} type="error" />
+            <Alert className={styles.alert} showIcon title={authError()} type="error" />
           ) : null}
 
           {isAuthenticated ? (
@@ -71,6 +74,15 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <p className={styles.note}>{t('auth.login.note')}</p>
             </div>
           )}
+
+          <Segmented<Language>
+            aria-label="Language"
+            className={styles.language}
+            onChange={setLanguage}
+            options={LANGUAGES.map((code) => ({ label: LANGUAGE_NAMES[code], value: code }))}
+            size="large"
+            value={language}
+          />
         </div>
       </main>
     </ConfigProvider>
